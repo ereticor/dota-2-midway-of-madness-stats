@@ -609,3 +609,28 @@ blockquote {
 .tip-ability { margin: 6px 0; }
 .tip-title { margin-bottom: 2px; }
 .changes .card { margin-bottom: 16px; }
+
+/* Live stats */
+.live-kpis {
+  gap: 28px;
+  margin: 4px 0 8px;
+}
+.bar {
+  display: inline-block;
+  width: 90px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--panel2);
+  overflow: hidden;
+}
+.bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--pos);
+}
+.bar-fill.muted-fill {
+  background: var(--muted);
+}
+.bar-fill.neg-fill {
+  background: var(--neg);
+}

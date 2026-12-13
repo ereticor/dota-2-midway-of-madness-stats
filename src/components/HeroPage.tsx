@@ -4,6 +4,7 @@ import type { Hero } from '../types';
 import { AbilityIcon, HeroIcon, ItemIcon, SouvenirName, useItemModal, useSouvenirModal } from './Icons';
 import { HeroAntiques, PoolView } from './GamePool';
 import { RoundChart } from './RoundChart';
+import { HeroLive } from './Live';
 
 const STAT_LABELS: [string, string][] = [
   ['damage', 'Damage'],
@@ -14,7 +15,7 @@ const STAT_LABELS: [string, string][] = [
   ['deaths', 'Deaths'],
   ['goldEarned', 'Gold earned'],
 ];
-const TABS = ['Overview', 'Souvenirs & augments', 'Shop & items', 'Antiques', 'NPCs', 'Rounds', 'Commentary', 'Current pool'] as const;
+const TABS = ['Overview', 'Live stats', 'Souvenirs & augments', 'Shop & items', 'Antiques', 'NPCs', 'Rounds', 'Commentary', 'Current pool'] as const;
 type Tab = (typeof TABS)[number];
 
 export function HeroPage({ hero }: { hero: Hero }) {
@@ -52,6 +53,7 @@ export function HeroPage({ hero }: { hero: Hero }) {
         ))}
       </nav>
       {tab === 'Overview' && <Overview hero={hero} open={open} openSouvenir={openSouvenir} />}
+      {tab === 'Live stats' && <HeroLive heroKey={hero.key} videoWr={hero.winRate} />}
       {tab === 'Souvenirs & augments' && <Souvenirs hero={hero} open={open} openSouvenir={openSouvenir} />}
       {tab === 'Shop & items' && <Shop hero={hero} open={open} />}
       {tab === 'Antiques' && <HeroAntiques heroKey={hero.key} open={open} />}

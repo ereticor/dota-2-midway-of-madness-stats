@@ -146,6 +146,26 @@ export type Guide = {
   video: { id: string; title: string; channel: string; uploadDate: string; url: string; description: string };
   chapters: { title: string; start: number; end: number; blocks: { t: number; img: string | null; text: string }[] }[];
 };
+export type WL = [number, number]; // [runs, wins]
+export type Live = {
+  meta: { source: string; since: string; updated: string; cursor: number; runs: number; minDuration: number; late: number };
+  totals: { n: number; w: number; quits: number };
+  heroes: Record<string, { n: number; w: number; dur: number; late: number; lateW: number; quits: number }>;
+  days: Record<string, { n: number; w: number; heroes: Record<string, WL> }>;
+  durations: Record<string, WL>;
+  pairs: Record<string, WL>;
+  trios: Record<string, WL>;
+  ranks: Record<string, WL>;
+  items: { runs: number; lateRuns: number; heroes: Record<string, { runs: number; lateRuns: number; items: Record<string, WL> }>; unknown: Record<string, number> };
+  parsed: {
+    pending: number[];
+    done: number[];
+    runs: number;
+    heroes: Record<string, { runs: number; deaths: number; killers: Record<string, number> }>;
+    killers: Record<string, number>;
+    antiqueTimes: Record<string, { n: number; sum: number; w: number }>;
+  };
+};
 export type Data = {
   heroes: Hero[];
   items: Record<string, Item>;
@@ -153,4 +173,5 @@ export type Data = {
   antiques: Antique[];
   guide: Guide;
   game: Game;
+  live: Live | null;
 };

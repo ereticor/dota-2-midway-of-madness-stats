@@ -4,6 +4,7 @@ import type { Data } from './types';
 import { HeroPage } from './components/HeroPage';
 import { AntiquesPage, ChangesPage, ComparePage, GuidePage, ItemsPage } from './components/Pages';
 import { GameHeroPage } from './components/GamePool';
+import { LivePage } from './components/Live';
 
 function useRoute(): Route {
   const [r, setR] = useState(() => parseHash(location.hash));
@@ -32,6 +33,10 @@ export default function App() {
   const hero = data.heroes.find((h) => h.key === heroKey);
   const gameHero = data.game.heroes.find((h) => h.key === heroKey);
   const winRate = Object.fromEntries(data.heroes.map((h) => [h.key, h.winRate]));
+  const liveWr = (k: string) => {
+    const h = data.live?.heroes[k];
+    return h && h.n ? `${((100 * h.w) / h.n).toFixed(1)}%` : null;
+  };
   const shown = [...data.game.heroes]
     .sort((a, b) => Number(b.inVideo) - Number(a.inVideo) || a.name.localeCompare(b.name))
     .filter((h) => h.name.toLowerCase().includes(filter.toLowerCase()));
@@ -47,6 +52,11 @@ export default function App() {
             <a href="#/compare" className={route.page === 'compare' ? 'active' : ''}>
               All heroes
             </a>
+            {data.live && (
+              <a href="#/live" className={route.page === 'live' ? 'active' : ''}>
+                Live stats
+              </a>
+            )}
             <a href="#/antiques" className={route.page === 'antiques' ? 'active' : ''}>
               Antiques
             </a>
@@ -68,7 +78,9 @@ export default function App() {
                 <a href={`#/hero/${h.key}`} className={h.key === heroKey ? 'active' : ''}>
                   <img src={asset(`icons/heroes/${h.key}.png`)} alt="" />
                   <span className="grow">{h.name}</span>
-                  <span className="muted small">{h.inVideo ? `${winRate[h.key]}%` : 'new'}</span>
+                  <span className="muted small" title={data.live ? 'live win rate (OpenDota)' : 'win rate in the video'}>
+                    {liveWr(h.key) ?? (h.inVideo ? `${winRate[h.key]}%` : 'new')}
+                  </span>
                 </a>
               </div>
             ))}
@@ -83,13 +95,14 @@ export default function App() {
           {route.page === 'items' && <ItemsPage key={route.key} selected={route.key} />}
           {route.page === 'guide' && <GuidePage key={route.chapter} chapter={route.chapter} />}
           {route.page === 'compare' && <ComparePage />}
+          {route.page === 'live' && <LivePage />}
           <footer className="muted small">
             Data transcribed from{' '}
             <a href={data.guide.video.url} target="_blank" rel="noreferrer">
               “{data.guide.video.title}”
             </a>{' '}
             by {data.guide.video.channel}. Current items, pools and souvenirs from patch {data.game.meta.patch} game-file datamines (
-            <a href="#/changes">sources</a>). Icons © Valve.
+            <a href="#/changes">sources</a>). Live stats from <a href="https://www.opendota.com" target="_blank" rel="noreferrer">OpenDota</a>. Icons © Valve.
           </footer>
         </main>
       </div>

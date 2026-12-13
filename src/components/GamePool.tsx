@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { asset, useData } from '../data';
 import type { GameHero } from '../types';
 import { ItemIcon, Recipe, SouvenirName, useItemModal, useSouvenirModal } from './Icons';
+import { HeroLive } from './Live';
 
 /** Antiques a hero can build: current game data, marked against what the video's sheet showed. */
 export function HeroAntiques({ heroKey, open }: { heroKey: string; open: (k: string) => void }) {
@@ -157,9 +158,12 @@ export function GameHeroPage({ gh }: { gh: GameHero }) {
         </div>
       </header>
       <p className="notice">
-        Not covered by the video, so there are no win rates or build stats. Everything below is the hero's pool from patch {game.meta.patch}{' '}
-        game data.
+        Not covered by the video. The live stats below come from public runs on OpenDota; the pool comes from patch {game.meta.patch} game
+        data.
       </p>
+      <h2>Live stats</h2>
+      <HeroLive heroKey={gh.key} />
+      <h2>Current pool</h2>
       <PoolView gh={gh} />
     </div>
   );

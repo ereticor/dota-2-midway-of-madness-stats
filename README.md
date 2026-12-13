@@ -1,0 +1,70 @@
+# Midway of Madness – hero cheat sheets
+
+A small React + Vite app that lets you browse the data from TheWonderCow's video
+[“The hidden math that lets you break Dota's new game mode, Midway of Madness”](https://youtu.be/CyHEiwndAuc),
+updated with the current items, antiques and hero pools from patch 7.42b (the Act II finale), which came out after the video.
+
+Pick a hero to see everything from that hero's three cheat-sheet pages:
+
+- **Overview**: win rate, games played, chance of success by round (all runs plus difficulties 0–2), top souvenirs, the biggest item win-rate swings, skill build and allies
+- **Souvenirs & augments**: the 12 starting souvenirs with core items and the augment to chase, the top souvenir pairs, the top augments, and the best and worst allies
+- **Shop & items**: which items show up in the first shop rounds, the skill build and secondary build, and win rate by item (passed vs purchased, pickup-round gains, pass vs buy, pin vs pass)
+- **Antiques**: the antiques this hero can build now, with recipes, marked against the video's sheet (new antiques, added to or dropped from the pool)
+- **NPCs**: take, skip or even verdicts for every event NPC
+- **Rounds**: per-round damage, kills, damage taken, deaths and gold (average plus the interquartile range)
+- **Commentary**: what the narration says about the hero, with links to the timestamps
+- **Current pool (7.42b)**: the hero's souvenir pool (exclusives, main and flex) with effects, hero-only event items, every ability augment and the full shop item pool
+
+Souvenirs are shown under their current in-game names, with the video's name alongside where it differs. Click a souvenir for its effect, upgrades and hero pool.
+
+The 11 heroes added after the video (Arc Warden, Bex & Bogg, Dawnbreaker, Dazzle, Invoker, Keeper of the Light, Mars, Oracle, Spirit Breaker, Ursa, Windranger) are listed too. Their pages only have the current-pool data, as the video has no stats for them.
+
+Other pages:
+
+- **All heroes**: a sortable comparison table
+- **Antiques**: every antique in 7.42b (26 finished plus their antique components), with every recipe, cost and hero pool. Filter by hero.
+- **Items**: an index of every item in the mode. Click an item for its stats and abilities, every recipe, the full recipe tree, what it builds into, and which heroes can get it.
+- **Guide**: every chapter of the video, with key frames (charts, shop screens, level maps) next to the narration
+- **What changed**: what is different in 7.42b compared with the video:
+  - new heroes and antiques
+  - the five unidentified icons, now named
+  - antique pool changes
+  - hero-only event items
+  - souvenir renames
+
+## Run
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # static site in dist/ (relative paths, so it can be hosted anywhere)
+```
+
+## Where the data comes from
+
+`public/data/*.json` was extracted from the video frames, not typed in by hand:
+
+1. Every stable frame of the cheat-sheet section (0:50–6:08) was found with frame differencing. There are 3 pages per hero, plus the antique sheet.
+2. Text and numbers were read with OCR (RapidOCR / PP-OCR), using the fixed layout of the sheets to know which cell is which.
+3. Item, ability and hero icons were identified by template-matching them against Valve's official icons (the list comes from `odota/dotaconstants`). Each match searches a few pixels of alignment around the expected spot.
+4. The difficulty 0/1/2 curves were traced from the chart's line colours, so those values are accurate to about ±1 point. The “All runs” values are the printed labels.
+5. Guide chapters use the video's auto-generated captions, so expect a few misheard names.
+
+6. The “All runs” labels were cross-checked against the position of each chart dot. Five labels the OCR misread (dropped digits such as “79%” read as “9”) were corrected. Difficulty lines hidden under the finale dot were extrapolated from their last visible segment.
+
+### Current game data (patch 7.42b)
+
+Items, recipes, costs, antiques, hero pools, souvenirs and augments come from two community datamines of the Dota 2 game files (build 7030):
+
+- [stasjan11/midway-of-madness-wiki](https://github.com/stasjan11/midway-of-madness-wiki): heroes, antique hero pools, souvenirs and augments
+- [htmyname/midway-helper](https://github.com/htmyname/midway-helper): item recipes, costs, tooltips and each hero's shop item pool
+
+`scripts/extraction/merge_game.py` merges them with the video data. It re-keys every item to its game id, so the video's “Unidentified” icons became Treads of Ermacor, Slippers of the Abyss, Wand of the Brine, Watcher's Gaze and Pelt of the Old Wolf. It also writes `public/data/game.json`. This is not official Valve data. The two datamines disagree slightly on a few totals, and the app uses midway-helper's computed recipe cost.
+
+Known limitations:
+
+- The video's statistics (win rates, item swings, allies) are from before 7.42b. Balance changes since then (new antiques, boss magic-resistance buffs, the Prince's Knife rework) may have shifted them.
+- Four items exist in the game files but are not offered yet (Cluster Bomb, Demolitionist's Boots, Explosive Spring, Stasis Trap). They have no icon and are marked “Unreleased”.
+- OCR on low-contrast cells can still be off. Treat odd values with suspicion and check the video if a number matters.
+
+All data and analysis belong to [TheWonderCow](https://www.youtube.com/@thewondercow) (written version on Patreon). Dota 2 icons © Valve. This is a fan-made, non-commercial viewer.

@@ -1,0 +1,1105 @@
+{
+ "video": {
+  "id": "CyHEiwndAuc",
+  "title": "The hidden math that lets you break Dota's new game mode, Midway of Madness",
+  "channel": "thewondercow",
+  "uploadDate": "20261207",
+  "url": "https://www.youtube.com/watch?v=CyHEiwndAuc",
+  "description": "Written version: https://www.patreon.com/TheWonderCow/posts/what-millions-of-177555865\n\nIf you're in a hurry, the first few minutes are cheat sheets. There's one for every antique, then one per hero with item win rates, the best souvenirs and augments, NPC take/skip ratings, and best and worst allies. \n\nPause on your hero, then skip to 6:08 when you want to learn how the mode works.\n\n0:00 Intro\n0:50 Antique cheat sheet (every antique, its components, who can build it)\n1:09 Hero cheat sheets\n6:08 What Is Midway of Madness?\n7:44 4 Biggest Mistakes Beginners Make\n10:20 It's Time to Learn How Money Works (in the Shop)\n13:05 Shopping Is Not Random\n18:58 The Strategy of Pins & Rerolls\n23:41 The Art of Making Friends and Alienating Eldritch Horrors (NPCs)\n27:39 Way Too Much About Every Possible Level\n40:36 Finally What You Probably Came Here for: Heroes"
+ },
+ "chapters": [
+  {
+   "title": "Intro",
+   "start": 0,
+   "end": 50,
+   "blocks": [
+    {
+     "t": 0,
+     "img": null,
+     "text": "I will tell you what, it has been a great couple of months to be a Dota fan. Valve just introduced a new temporary game mode called Midway of Madness into Dota 2. And the initial response has been stunning. About 68% of all Dota 2 games right now are in this new cooperative game mode, and active players jumped by 29% overnight the first day of its release. If you've ever been interested in picking up a MOBA, but you didn't really know where to start, right now is the perfect time to download Dota 2. And you can start with this really crunchy, fun, and purely cooperative gaming experience. And if you are a beginner player, I'd recommend skipping to the time code on your screen because before we talk about this game mode in detail, I want to push out a bunch of quick recommendations for the players who are in a hurry."
+    }
+   ]
+  },
+  {
+   "title": "What Is Midway of Madness?",
+   "start": 368,
+   "end": 464,
+   "blocks": [
+    {
+     "t": 373,
+     "img": "guide/k_001_373.jpg",
+     "text": "the game is played more."
+    },
+    {
+     "t": 414,
+     "img": "guide/k_002_414.jpg",
+     "text": "This is a four-player custom game mode in Dota 2, which is just a series of increasingly difficult horde-style survival rounds. The first round takes 70 seconds and each round after that adds 5 seconds. On average, you should expect a run to take 38 to 45 minutes. After surviving a round, you'll have the opportunity to shop for items and buffs, and after each three survival stages, you will face a 120-second boss fight. Each boss fight is followed by some low-stakes mini-game where you and your team compete against each other, and then that cycle continues for three stages. You can improve your items with these little gems called augments, which"
+    },
+    {
+     "t": 417,
+     "img": "guide/k_003_417.jpg",
+     "text": "usually add to your skills or abilities,"
+    },
+    {
+     "t": 422,
+     "img": "guide/k_004_422.jpg",
+     "text": "and you can also get permanent buffs called souvenirs, which usually give"
+    },
+    {
+     "t": 425,
+     "img": "guide/k_005_425.jpg",
+     "text": "your character passive abilities or stats gain of some kind. The run"
+    },
+    {
+     "t": 440,
+     "img": "guide/k_006_440.jpg",
+     "text": "continues for 14 rounds where you'll fight Koliachi. There is a second stage of this boss called Koliachi Transform, but that does not seem to be unlocked You start with two lives and you can buy extra lives as you go. If you die during"
+    },
+    {
+     "t": 440,
+     "img": null,
+     "text": "a round, you will respawn after a few seconds if you had any lives left when you died. You can choose where to spawn using the Q button and then clicking on the map, so you don't have to spawn right where you died. If you run out of lives, you'll be able to rejoin the game assuming at least one of your teammates finishes the level. But in that case, you're still going to have automatically deducted from your gold the price of that life."
+    }
+   ]
+  },
+  {
+   "title": "4 Biggest Mistakes Beginners Make",
+   "start": 464,
+   "end": 620,
+   "blocks": [
+    {
+     "t": 469,
+     "img": "guide/k_007_469.jpg",
+     "text": ""
+    },
+    {
+     "t": 483,
+     "img": "guide/k_008_483.jpg",
+     "text": "Before we take the highway to Nerdsville for my deeper analysis, there are a few aspects that I think are misunderstood and I just want to flag as a PSA for any new players. First, in the backstage area between games, you need to clear every NPC's"
+    },
+    {
+     "t": 486,
+     "img": "guide/k_009_486.jpg",
+     "text": "menu before moving on. It isn't enough"
+    },
+    {
+     "t": 493,
+     "img": "guide/k_010_493.jpg",
+     "text": "to stand on your button. You either need to accept or reject every offer from an"
+    },
+    {
+     "t": 499,
+     "img": "guide/k_011_499.jpg",
+     "text": "NPC. Nobody on your team can move on until all four players have done this or the time runs out. I've seen a lot of"
+    },
+    {
+     "t": 504,
+     "img": "guide/k_012_504.jpg",
+     "text": "replays where all four players are sitting on their buttons just waiting for somebody to get with the program, so"
+    },
+    {
+     "t": 507,
+     "img": "guide/k_013_507.jpg",
+     "text": "please don't let that be you."
+    },
+    {
+     "t": 533,
+     "img": "guide/k_014_533.jpg",
+     "text": "Second, gold and experience picked up in levels or mini games is completely shared among the team. Call that Soviet propaganda if you want to, but there's no reason to compete over who gets to pick up which bags of gold. You might want to split up for tactical reasons, but you shouldn't do it to try and get solo XP because that does not exist in this game mode. Third, do not hang out at the end of the level trying to farm. Every game has at"
+    },
+    {
+     "t": 538,
+     "img": "guide/k_015_538.jpg",
+     "text": "least two players doing this, and it is basically never a good idea. Gold"
+    },
+    {
+     "t": 564,
+     "img": "guide/k_016_564.jpg",
+     "text": "available is reduced when the timer runs out. So unless you have the souvenir Razzle's Midas Tonic, staying in overtime nets your team basically no extra gold. Even on the easiest difficulty where the penalty for dying is 500 gold to buy your extra life, the expected value from putzing around comes nowhere close to paying off the extra life that you will inevitably give up sometime during the game."
+    },
+    {
+     "t": 574,
+     "img": "guide/k_017_574.jpg",
+     "text": "Even with Razzle's Midas Tonic, the expected cost of staying after the horn is in order of magnitude higher than the expected gain."
+    },
+    {
+     "t": 581,
+     "img": "guide/k_018_581.jpg",
+     "text": "It just takes one overtime death anywhere in the run, and you've cost yourself more gold than you'll earn by staying out in every single level."
+    },
+    {
+     "t": 616,
+     "img": "guide/k_019_616.jpg",
+     "text": "There's also no reason to stay for experience, as you will always have all of your spells maxed out before the final boss. Finally, if you die in overtime, you cannot respawn until all living players have exited the level. However, if all of your players do die in overtime, the run does not end as long as somebody has an extra life. That means that if you have your team's last extra life, your key focus should just be to survive into overtime. You don' need to escape, even if you"
+    },
+    {
+     "t": 616,
+     "img": null,
+     "text": "immediately die right after the clock runs down, your whole team is guaranteed"
+    }
+   ]
+  },
+  {
+   "title": "It's Time to Learn How Money Works (in the Shop)",
+   "start": 620,
+   "end": 785,
+   "blocks": [
+    {
+     "t": 626,
+     "img": "guide/k_020_626.jpg",
+     "text": "to move on."
+    },
+    {
+     "t": 637,
+     "img": "guide/k_021_637.jpg",
+     "text": "All right, let's get into some real analysis around the shop and its mechanics. If you've ever played a roguelike or deck builder before, the shop will be pretty easy to understand. There's always three items available"
+    },
+    {
+     "t": 642,
+     "img": "guide/k_022_642.jpg",
+     "text": "from which you can buy either the individual components or the full item."
+    },
+    {
+     "t": 648,
+     "img": "guide/k_023_648.jpg",
+     "text": "One of these three items will always have a 20% discount which persists between rounds if pinned."
+    },
+    {
+     "t": 654,
+     "img": "guide/k_024_654.jpg",
+     "text": "The items available to you are semi-randomly picked from a set pool of items based on your character. That"
+    },
+    {
+     "t": 658,
+     "img": "guide/k_025_658.jpg",
+     "text": "means you should never be offered a butterfly if you're playing Axe, for"
+    },
+    {
+     "t": 664,
+     "img": "guide/k_026_664.jpg",
+     "text": "example. Unlike most roguelikes, if you finish building an item, the spot in the shop will be instantly refilled with"
+    },
+    {
+     "t": 685,
+     "img": "guide/k_027_685.jpg",
+     "text": "something new. And if you have all the non-recipe components for an item already purchased in in your inventory, the recipe will always be available in the shop. You don't need to pin it just for the The shop will also have an augment available which is usually just a boost to your hero for one of their abilities."
+    },
+    {
+     "t": 688,
+     "img": "guide/k_028_688.jpg",
+     "text": "If you buy an augment, it won't do"
+    },
+    {
+     "t": 691,
+     "img": "guide/k_029_691.jpg",
+     "text": "anything unless you install it onto an item in your inventory."
+    },
+    {
+     "t": 701,
+     "img": "guide/k_030_701.jpg",
+     "text": "Any of these main items or augments can be held from round to round. If you're broke, you just need to click the pin at the top of that item. But you really"
+    },
+    {
+     "t": 708,
+     "img": "guide/k_031_708.jpg",
+     "text": "should not be pinning items unless you're very late in the game or they have extraordinary value from discounts or augments."
+    },
+    {
+     "t": 715,
+     "img": "guide/k_032_715.jpg",
+     "text": "In the bottom right, there's always the ability to buy up to your maximum number of lives at the cost of 500 gold per"
+    },
+    {
+     "t": 727,
+     "img": "guide/k_033_727.jpg",
+     "text": "life plus an extra 100 per difficulty tier your game is set to. And finally, there's a limited time offer area which I like to call the bargain bin. In this section, you can"
+    },
+    {
+     "t": 733,
+     "img": "guide/k_034_733.jpg",
+     "text": "only buy whole items. They cannot be pinned or rerolled, but they always have a flat 20% off the entire purchase. You"
+    },
+    {
+     "t": 737,
+     "img": "guide/k_035_737.jpg",
+     "text": "cannot buy components here."
+    },
+    {
+     "t": 746,
+     "img": "guide/k_036_746.jpg",
+     "text": "There's 28 items that can show up, mostly in the low to mid cost range, but you can get a few high ticket items including radiance and a ghanem scepter"
+    },
+    {
+     "t": 749,
+     "img": "guide/k_037_749.jpg",
+     "text": "The default probability for this section"
+    },
+    {
+     "t": 758,
+     "img": "guide/k_038_758.jpg",
+     "text": "is 65% items from its list, 15% a ghanem shard, 5% augments, and 15% souvenirs."
+    },
+    {
+     "t": 772,
+     "img": "guide/k_039_772.jpg",
+     "text": "In practice, you end up getting offered more in items and 3% fewer in souvenirs for just 12%. And that's because this slot will never offer anything worth more than 1.5 times your total gold earned so far. Early on in the game,"
+    },
+    {
+     "t": 778,
+     "img": "guide/k_040_778.jpg",
+     "text": "souvenirs are too expensive to show up and they get replaced by items instead."
+    },
+    {
+     "t": 782,
+     "img": "guide/k_041_782.jpg",
+     "text": "Limited time offer items also never come with augments and we'll talk about the"
+    },
+    {
+     "t": 782,
+     "img": null,
+     "text": "implications of that a little bit when we start talking about strategy."
+    }
+   ]
+  },
+  {
+   "title": "Shopping Is Not Random",
+   "start": 785,
+   "end": 1138,
+   "blocks": [
+    {
+     "t": 786,
+     "img": "guide/k_042_786.jpg",
+     "text": ""
+    },
+    {
+     "t": 790,
+     "img": "guide/k_043_790.jpg",
+     "text": ""
+    },
+    {
+     "t": 793,
+     "img": "guide/k_044_793.jpg",
+     "text": "The obvious first question is should you"
+    },
+    {
+     "t": 797,
+     "img": "guide/k_045_797.jpg",
+     "text": "save your gold or should you spend it out right away?"
+    },
+    {
+     "t": 814,
+     "img": "guide/k_046_814.jpg",
+     "text": "Well, on higher difficulties, successful players do not save in the early game. This is kind of a big gap as well. Teams that saved less of their money before the first boss end up reaching the final boss 12 percentage points more often on the higher difficulties. And this is after I've controlled for the total gold"
+    },
+    {
+     "t": 818,
+     "img": "guide/k_047_818.jpg",
+     "text": "that they earn and the quality of their item draws in the shop."
+    },
+    {
+     "t": 823,
+     "img": "guide/k_048_823.jpg",
+     "text": "The reason for this is multifold. For one thing, you or your teammates are just more likely to die at the boss if"
+    },
+    {
+     "t": 830,
+     "img": "guide/k_049_830.jpg",
+     "text": "you have unspent gold and therefore fewer items. Every death is really expensive and it eats away whatever savings you had put"
+    },
+    {
+     "t": 845,
+     "img": "guide/k_050_845.jpg",
+     "text": "away for the next round. And it's also probably not purely causal. More skilled players are probably more likely to spend their gold and players who spend their gold are probably more likely to do well. So there's a two-way relationship here."
+    },
+    {
+     "t": 852,
+     "img": "guide/k_051_852.jpg",
+     "text": "But another reason this is important is that the odds of the shop change as the run goes on. And you can actually"
+    },
+    {
+     "t": 855,
+     "img": "guide/k_052_855.jpg",
+     "text": "manipulate the shop RNG to give you"
+    },
+    {
+     "t": 860,
+     "img": "guide/k_053_860.jpg",
+     "text": "exactly what you want if you are shopping wisely."
+    },
+    {
+     "t": 866,
+     "img": "guide/k_054_866.jpg",
+     "text": "First, more expensive items are only available in the shop later in the game."
+    },
+    {
+     "t": 871,
+     "img": "guide/k_055_871.jpg",
+     "text": "The same is true for rarer augments. You only draw common augments in the first shop, but by stage two, 4% of all parts"
+    },
+    {
+     "t": 878,
+     "img": "guide/k_056_878.jpg",
+     "text": "in the shop will have a rare or better augment on them."
+    },
+    {
+     "t": 889,
+     "img": "guide/k_057_889.jpg",
+     "text": "This means that pinning an item to your shop will usually reduce the likelihood that you get a high rarity augment or higher value discount later on because the next shop will almost always have a"
+    },
+    {
+     "t": 906,
+     "img": "guide/k_058_906.jpg",
+     "text": "higher value than your current shop. Pinning items to the shop therefore reduces your build's value over time unless the thing that you're pinning already has a great discount or a high rarity augment. That's really the only situation where you should be pinning items between"
+    },
+    {
+     "t": 1014,
+     "img": "guide/k_059_1014.jpg",
+     "text": "If you see an item you want, but you can't afford it, there is a way to make the game give you it again in the Any item you don't buy will never be in the very next shop roll, but after that it comes back about half as often unless you own one of the component parts. So to make sure that the items we want come back without pinning them, we can buy just the cheapest or best discounted component part to that item. After running the numbers for 3 million real shop rolls from nearly 17,000 game runs, I found that items built from a component you already own will appear three times as often or four times as often if you own two of the parts. If you have a component to an item, the full item will become available just two shops later in 40% of cases and over half of the time it'll reappear within three shops. Also, late game items built on top of mid game items like Mjolnir, builds from Maelstrom, will almost never appear until you own an initial major component But once you do have a mid game item that is upgradable, about one in four shops will have the upgrade available for you. So, by buying components towards your target items early, you can manipulate the odds across more shops, pretty much guaranteeing that you'll see what you want before the final battle. So, if an item comes up that you do want in your final build before you can afford it, buy the component with the best augment or best discount. Then wait two to three shops for it to come back with new augments rolled on it. In the rare case where you haven't gotten the completed item by the end of the run, that's when you can use some rerolls to finish it and maximize your chances for great augments as well."
+    },
+    {
+     "t": 1023,
+     "img": "guide/k_060_1023.jpg",
+     "text": "Using this RNG manipulation, you can get more items with more augments and better discounts, meaning you'll have more stuff at the same price."
+    },
+    {
+     "t": 1039,
+     "img": "guide/k_061_1039.jpg",
+     "text": "But you do have to know what you want to work toward from the beginning of your The other trade-off here is you really only want to be doing this with one item at a time. If you hold a bunch of piecemeal components, your shop will start only offering you low-tier crap."
+    },
+    {
+     "t": 1042,
+     "img": "guide/k_062_1042.jpg",
+     "text": "Here's a real example. Let's say you're playing Axe, and in round one, you buy a"
+    },
+    {
+     "t": 1042,
+     "img": null,
+     "text": "Naked Ring of Health and a Belt of You think this will help you survive in round two, and you will eventually turn them into Power Treads and Vanguard. The problem is that those two items are components to a lot of other Axe recipes other than the ones you want. You have tripled your chance of drawing Sange, Dragon Lance, and Perseverance through shops two and three until you finish the items you wanted. This shop flooding is what causes players to spend early rerolls, but it's completely avoidable by focusing on one item at a time. Leveraging this same principle in your favor, you can also use components from one recipe to induce the item you want to appear in the shop. For example, if you've been waiting for a Aghanim's Scepter, but it just won't come up, you could instead choose to buy a Staff of Wizardry from a Force Staff Staff of Wizardry as a component to a Aghanim's Scepter will increase the odds that Axe will appear in your shop. Because every shop has one component on discount outside of the limited time offer area, you should always be keeping an eye on what that discount is. If the component also goes into something you want, then you can buy it there and wait for the full recipe to come up. And the same thing is true for augments. If you see a powerful augment on the wrong recipe, check to see if the component that it is on will feed into anything you want to build. If it will, just buy that one component to get the augment and wait for the full recipe you want to come up later. This is an important way to maximize the number of powerful items and augments"
+    }
+   ]
+  },
+  {
+   "title": "The Strategy of Pins & Rerolls",
+   "start": 1138,
+   "end": 1421,
+   "blocks": [
+    {
+     "t": 1139,
+     "img": "guide/k_063_1139.jpg",
+     "text": "you're able to fit into your build."
+    },
+    {
+     "t": 1144,
+     "img": "guide/k_064_1144.jpg",
+     "text": ""
+    },
+    {
+     "t": 1167,
+     "img": "guide/k_065_1167.jpg",
+     "text": "We already discussed how pinning is essentially a scam to trick you out of getting better builds. But how does that compare to rerolling? Well, on average, the player on a team who pins more items ends up with 5% fewer rare augments, 8% fewer legendary augments, and buys items at a discount 12% less often."
+    },
+    {
+     "t": 1180,
+     "img": "guide/k_066_1180.jpg",
+     "text": "Compare that to rerolling, where the heaviest reroller on the team will end up with almost the opposite results, 5% more rare augments, 8% more legendary augments, but they do buy fewer discounted items than the typical"
+    },
+    {
+     "t": 1185,
+     "img": "guide/k_067_1185.jpg",
+     "text": "player. That's partially because rerolling will not reset the limited time offer bin, which also means it"
+    },
+    {
+     "t": 1197,
+     "img": "guide/k_068_1197.jpg",
+     "text": "cannot help you get souvenirs, which will only appear in that bargain bin section. The benefit of rerolls isn't just about seeing more options, but also about when you see those options. Later"
+    },
+    {
+     "t": 1207,
+     "img": "guide/k_069_1207.jpg",
+     "text": "in the game, your odds of getting high value items have improved. The problem is that most players are rerolling throughout the entire game. You should actually just be saving rerolls for the"
+    },
+    {
+     "t": 1212,
+     "img": "guide/k_070_1212.jpg",
+     "text": "last two shops when the odds are best in your favor and you know exactly what you're looking for."
+    },
+    {
+     "t": 1215,
+     "img": "guide/k_071_1215.jpg",
+     "text": "The price of rerolls never comes down."
+    },
+    {
+     "t": 1226,
+     "img": "guide/k_072_1226.jpg",
+     "text": "It only climbs. The probability of getting very powerful augments continues to climb until the end of the game, which means that you get the best value for money by rerolling right at the end."
+    },
+    {
+     "t": 1248,
+     "img": "guide/k_073_1248.jpg",
+     "text": "Early rerolls have another problem, which is if you have any upgradable components, which you almost always will in the early and mid game, you're actually using your rerolls to pull higher probability of items you're already going to be offered. Using a reroll to finish an item that you already own at least one component of is a complete waste because we"
+    },
+    {
+     "t": 1279,
+     "img": "guide/k_074_1279.jpg",
+     "text": "already know that those components are very likely to pop into your shop within a couple of rounds. After controlling for the number of each item and the rarity of augments that come up in the shops, teams who rerolled more during stage one failed five to six percentage points more often than those who didn't. Teams who rerolled more in stage two still failed about two to three points more often. Again, that's probably a two-way relationship with skill, but it is still bad enough that I would always advise against it."
+    },
+    {
+     "t": 1332,
+     "img": "guide/k_075_1332.jpg",
+     "text": "The things which appear in the limited time offer section for the first stage are generally worthless to you, but starting in stage two, buying the discount there has a noticeable correlation with winning. Throughout all of stage one, buying from the limited time offer pool has a net negative impact on win expectancy, with the exception that buying in a gacha shard after round one is pretty good. That story starts to shift in stage two, where there's a small benefit to teams who buy from the limited time offer It's net negative to buy from this pool in round 10 though, and that's because the offers in round 11 through 13 tend to be much higher quality. So buying in round 10 is actually worse than holding off for the better options to come. The average win increase for buying from the limited time offer pool in stage three is about 1.5% points, but it peaks"
+    },
+    {
+     "t": 1356,
+     "img": "guide/k_076_1356.jpg",
+     "text": "up to near three in the final shop. Now you might be thinking this is just because the players who buy are being offered better options, but when we control for the item that is offered in each stage, this effect becomes even bigger. Players who bought the limited time offer pool in the final round get a 5% win improvement against players who don't when you control for the same item"
+    },
+    {
+     "t": 1361,
+     "img": "guide/k_077_1361.jpg",
+     "text": "offered. So we're not saying that you should just buy whatever comes up in the LTO pool in the final three rounds, but"
+    },
+    {
+     "t": 1374,
+     "img": "guide/k_078_1374.jpg",
+     "text": "we are saying that it benefits you to ensure that you will have enough cash moving into those rounds that you can buy something if something good comes up. Spending your money on a discounted item in round 10 will generally work"
+    },
+    {
+     "t": 1407,
+     "img": "guide/k_079_1407.jpg",
+     "text": "against that goal. However, no matter what stage of the game you're in, you pretty much always want to buy a good souvenir if it's offered to you. Souvenirs are incredibly powerful and if you can afford one, you should almost always buy it. Players who passed on any souvenir in the shop win less often even after controlling for the gold that they had at the time. Obviously, this will depend a little bit on which souvenir and how well it synergizes with your build, so use some judgment. Passing up an augment upgrader is even worse with nearly an 8% decrease in win expectancy. However, shop"
+    },
+    {
+     "t": 1414,
+     "img": "guide/k_080_1414.jpg",
+     "text": "souvenirs are only even possible if you had about 2,000 gold or more when the shop opens."
+    },
+    {
+     "t": 1414,
+     "img": null,
+     "text": "That isn't worth saving for, so you're more likely to get them offered very late in the game when the gold per round"
+    }
+   ]
+  },
+  {
+   "title": "The Art of Making Friends and Alienating Eldritch Horrors (NPCs)",
+   "start": 1421,
+   "end": 1659,
+   "blocks": [
+    {
+     "t": 1422,
+     "img": "guide/k_081_1422.jpg",
+     "text": "exceeds 2,500."
+    },
+    {
+     "t": 1429,
+     "img": "guide/k_082_1429.jpg",
+     "text": ""
+    },
+    {
+     "t": 1442,
+     "img": "guide/k_083_1442.jpg",
+     "text": "Outside of shopping, there are some other interesting ways to get benefits and not all of them are equal. There are 15 non-player characters besides the shop who might be available to help you during your run."
+    },
+    {
+     "t": 1456,
+     "img": "guide/k_084_1456.jpg",
+     "text": "There's four guaranteed NPC visits throughout a run. For example, Grumpy is there after both bosses to offer you new And you can earn up to three additional NPC visits by completing missions during"
+    },
+    {
+     "t": 1462,
+     "img": "guide/k_085_1462.jpg",
+     "text": "each stage. Which character and mission you get is random and they are not all equal."
+    },
+    {
+     "t": 1465,
+     "img": "guide/k_086_1465.jpg",
+     "text": "Rescue the Cage is the easiest one with a 95% success rate, while Escort is the"
+    },
+    {
+     "t": 1470,
+     "img": "guide/k_087_1470.jpg",
+     "text": "hardest one with just a 39 % success"
+    },
+    {
+     "t": 1490,
+     "img": "guide/k_088_1490.jpg",
+     "text": "rate. But all of these are worth going for. Every mission non-player character gives an expected value to offset about three extra deaths on your team. In some cases at lower difficulty levels, you can break even on up to four deaths, but exceeding four deaths is a definite loss even for securing the best NPC reward."
+    },
+    {
+     "t": 1523,
+     "img": "guide/k_089_1523.jpg",
+     "text": "When we control for game state difficulty level and team net worth, Fortuna's random gold is the best reward you can get. Teams who secure this advantage win 5.7 percentage points more than others. And this almost certainly isn't just that better teams are completing the missions more often because this is comparing all of the missions against each other. So better teams would be completing them all at about the same rate. Eggman's egg, Zappy's magic resistance, and Doozy's augment amplifier are also well above average for NPC rewards."
+    },
+    {
+     "t": 1532,
+     "img": "guide/k_090_1532.jpg",
+     "text": "There are a few of these rewards that you should generally reject, which include Asmodeal's trade, which is 800 gold and takes away one of your max lives. If just one player on your team"
+    },
+    {
+     "t": 1557,
+     "img": "guide/k_091_1557.jpg",
+     "text": "takes this deal, it only costs you about a half a percentage point of win rate. But it gets really bad if a lot of players on your team are giving up their maximum life count. And remember, we're already controlling for the game state when the player takes it. So this isn't just that more desperate players in worse positions are accepting the deal. Accepting the deal is making it less likely that you win regardless of what your position is when you take it."
+    },
+    {
+     "t": 1571,
+     "img": "guide/k_092_1571.jpg",
+     "text": "All of Kino's augments are also generally worse than the gold offered, as are Splashy's rewards. Smitty and Shifty both tend to be low value. They reduce your win rate expectancy by about two to three percentage points when you"
+    },
+    {
+     "t": 1583,
+     "img": "guide/k_093_1583.jpg",
+     "text": "take them. The problem with them is that they just come too late in the game and they're too random. They can be very powerful, but the odds are good that they won't help you and they'll probably hurt you"
+    },
+    {
+     "t": 1595,
+     "img": "guide/k_094_1595.jpg",
+     "text": "Not all of these rewards are equally good among all heroes, and that's why we have the NPC section on the cheat sheets from the beginning of the video. There's another optional mission that"
+    },
+    {
+     "t": 1622,
+     "img": "guide/k_095_1622.jpg",
+     "text": "appears in rounds which are in essence mini bosses. They're called Eldritch enemies and they'll have a name like Jack the Ripper or something. If you kill them, a treasure chest appears along with a burst of gold bags that you can pick up and each Eldritch kill averages about 150 gold per player on your team. In other words, for the team to kill an Eldritch offsets the cost of two to four players dying depending on your difficulty. But for any player who"
+    },
+    {
+     "t": 1629,
+     "img": "guide/k_096_1629.jpg",
+     "text": "died to kill the Eldritch, that cost is not recouped personally. It's recouped by their teammates."
+    },
+    {
+     "t": 1641,
+     "img": "guide/k_097_1641.jpg",
+     "text": "Eldritch appear in about 15% of 1-2 and 1-3 rooms, about 45% of stage two rooms, and basically every stage three room. The last room of the run will usually"
+    },
+    {
+     "t": 1645,
+     "img": "guide/k_098_1645.jpg",
+     "text": "have two to three. On average, a little under three"
+    },
+    {
+     "t": 1655,
+     "img": "guide/k_099_1655.jpg",
+     "text": "quarters of these are killed within the time limit. Just like regular mobs, it's never worth staying late in a room to try and kill an Eldritch."
+    },
+    {
+     "t": 1655,
+     "img": null,
+     "text": "And if you get too high difficulties, there are modes where Eldritch are more"
+    }
+   ]
+  },
+  {
+   "title": "Way Too Much About Every Possible Level",
+   "start": 1659,
+   "end": 2436,
+   "blocks": [
+    {
+     "t": 1660,
+     "img": "guide/k_100_1660.jpg",
+     "text": ""
+    },
+    {
+     "t": 1696,
+     "img": "guide/k_101_1696.jpg",
+     "text": "The level and enemy design are probably the least communicated parts of the whole game. In some cases where you click on enemies, they don't tell you what they do or what their abilities are. There's really no guide to the levels. I think the general vibe is you're just supposed to beat stuff up like you're playing Turtles in Time. But there are noticeable differences between the levels you can play at each stage. I've broken these down into a little summary so that you can know what to Most levels have three variations and I'm going to quickly use 1-1 to go over how to read these cheat sheets. All the"
+    },
+    {
+     "t": 1701,
+     "img": "guide/k_102_1701.jpg",
+     "text": "values at the top are expected values based on averages from tens of thousands"
+    },
+    {
+     "t": 1709,
+     "img": "guide/k_103_1709.jpg",
+     "text": "of games. Survivors are the number of players on the team who will successfully leave the level so they neither run out of lives nor are they killed in overtime. Peak one second"
+    },
+    {
+     "t": 1719,
+     "img": "guide/k_104_1719.jpg",
+     "text": "damage tells you on average how much damage you can expect to have burst into you from mobs or buildies sometime during the level."
+    },
+    {
+     "t": 1728,
+     "img": "guide/k_105_1728.jpg",
+     "text": "In general, this is the danger threshold. If you drop below this level of health, you are at risk of dying without having a chance to react regardless of which hero you're playing."
+    },
+    {
+     "t": 1751,
+     "img": "guide/k_106_1751.jpg",
+     "text": "I've also marked out what percentage of the level's damage comes in quick burst, meaning how much of the damage is in an onslaught that takes a quarter of a hero's HP within a small two second period. A very high burst number means you should be conservative, constantly healing, whereas a very low number means you can play a little more dangerously without as much risk."
+    },
+    {
+     "t": 1760,
+     "img": "guide/k_107_1760.jpg",
+     "text": "Some levels are particularly dangerous for specific heroes, and in that case, I flagged the heroes who have abnormally high death rates if there were any."
+    },
+    {
+     "t": 1767,
+     "img": "guide/k_108_1767.jpg",
+     "text": "Finally, I've listed out all the non-Eldritch enemies that you'll find in the level plus their abilities. If they"
+    },
+    {
+     "t": 1772,
+     "img": "guide/k_109_1772.jpg",
+     "text": "have an ability that takes control of your hero like a hex or a stun or a forced move, that's highlighted in Any"
+    },
+    {
+     "t": 1777,
+     "img": "guide/k_110_1777.jpg",
+     "text": "spells that will slow you have the little slow icon next to them. Each"
+    },
+    {
+     "t": 1783,
+     "img": "guide/k_111_1783.jpg",
+     "text": "ability comes with the percentage of players who can expect to be hit at least once during the round and the"
+    },
+    {
+     "t": 1793,
+     "img": "guide/k_112_1793.jpg",
+     "text": "percentage of those hits which lead to a hero death within the next 10 seconds. If that red number is high, you need to be very careful to dodge those skills."
+    },
+    {
+     "t": 1798,
+     "img": "guide/k_113_1798.jpg",
+     "text": "I've also marked each enemy for if it is more susceptible to physical damage, magical damage, or both."
+    },
+    {
+     "t": 1805,
+     "img": "guide/k_114_1805.jpg",
+     "text": "This is level 1-1 and most teams do not die here, so there's not that much to"
+    },
+    {
+     "t": 1810,
+     "img": "guide/k_115_1810.jpg",
+     "text": "1-2 also just isn't that interesting. It's almost a guaranteed pass. 1-3 is"
+    },
+    {
+     "t": 1814,
+     "img": "guide/k_116_1814.jpg",
+     "text": "where you start to see some deaths per"
+    },
+    {
+     "t": 1819,
+     "img": "guide/k_117_1819.jpg",
+     "text": "team get above three, and that's because there's the first stuns in the game that seem to be catching players off guard."
+    },
+    {
+     "t": 1831,
+     "img": "guide/k_118_1831.jpg",
+     "text": "It's fitting that Garden of the Cosmos is one of the more dangerous levels in stage one because those same exact enemies will also be in one of the more dangerous levels later on. Then you'll"
+    },
+    {
+     "t": 1836,
+     "img": "guide/k_119_1836.jpg",
+     "text": "face one of three bosses. Of these, Life Stealer is both the best gold per player"
+    },
+    {
+     "t": 1842,
+     "img": "guide/k_120_1842.jpg",
+     "text": "and the easiest enemy. He's not very bursty and he's almost all physical damage. So a single high armor tank like"
+    },
+    {
+     "t": 1859,
+     "img": "guide/k_121_1859.jpg",
+     "text": "Axe is usually enough to ride it out. The middle difficulty boss is Tide Hunter who has two disables and a slow and players are dying nearly twice as often against Tide as they do against Life Steal, which is a lot more risk considering that this boss is worth on"
+    },
+    {
+     "t": 1866,
+     "img": "guide/k_122_1866.jpg",
+     "text": "average about 5% less gold. The final boss is Pugna who is almost all magic damage and has incredibly high"
+    },
+    {
+     "t": 1872,
+     "img": "guide/k_123_1872.jpg",
+     "text": "burst. This boss is less dangerous with just a bit of teamwork, but your"
+    },
+    {
+     "t": 1876,
+     "img": "guide/k_124_1876.jpg",
+     "text": "armor-based tanks are essentially useless here. By the way, I don't want to spend like an hour on the level, so I"
+    },
+    {
+     "t": 1880,
+     "img": "guide/k_125_1880.jpg",
+     "text": "am going to rip through them pretty fast. Just like with the hero cheat"
+    },
+    {
+     "t": 1883,
+     "img": "guide/k_126_1883.jpg",
+     "text": "sheets, you can pause and take a look at anything you need in more detail."
+    },
+    {
+     "t": 1891,
+     "img": "guide/k_127_1891.jpg",
+     "text": "2.1's Multiplying Madness has the lowest survivor rate of any non-boss stage and I think that's just because players are"
+    },
+    {
+     "t": 1897,
+     "img": "guide/k_128_1897.jpg",
+     "text": "getting caught off guard again by how quickly the cosmic horrors can build up. These two units are different, but"
+    },
+    {
+     "t": 1905,
+     "img": "guide/k_129_1905.jpg",
+     "text": "they're kind of hard to tell apart. The Cosmic Jelly's Acid Burst skill scales up very quickly compared to level one."
+    },
+    {
+     "t": 1909,
+     "img": "guide/k_130_1909.jpg",
+     "text": "The first time you see it, it only does 44 DPS, but by this stage it's doing"
+    },
+    {
+     "t": 1917,
+     "img": "guide/k_131_1917.jpg",
+     "text": "over 200 DPS. When it dies, the greater cosmic horror will split into three swollen cosmic"
+    },
+    {
+     "t": 1937,
+     "img": "guide/k_132_1937.jpg",
+     "text": "horrors and each of those when they die will split into four cosmic horrors. So what you end up with is a big burst of 12 per original unit. And what we're seeing is melee heroes, especially heroes like Axe who believe that they can tank a lot of damage from many enemies, are jumping into the middle of these only to find that there are more enemies than they can tank. The"
+    },
+    {
+     "t": 1959,
+     "img": "guide/k_133_1959.jpg",
+     "text": "other issue is that teams are often stacking up all their AoE clear on the middle tier of the opponent and then when the last tier of the horrors jump out, they have no AoE clear left for them and they end up tanking a lot of This level is not really that hard, but you need to remember for your tanks to be kiting enemies instead of allowing themselves to be surrounded and your AoE clears need to be staggered."
+    },
+    {
+     "t": 1968,
+     "img": "guide/k_134_1968.jpg",
+     "text": "dash two's silk and destroy level has the highest failure rate of any non-boss level. I think a lot of this comes down"
+    },
+    {
+     "t": 1973,
+     "img": "guide/k_135_1973.jpg",
+     "text": "to players not understanding how the Broodmother Matriarch works. Shake and"
+    },
+    {
+     "t": 1981,
+     "img": "guide/k_136_1981.jpg",
+     "text": "grab a hero and pull it away from its allies into a mob, and in 30% of cases this is fatal, so you need to be very"
+    },
+    {
+     "t": 1984,
+     "img": "guide/k_137_1984.jpg",
+     "text": "careful around her. This is one of the most dangerous enemies in the entire"
+    },
+    {
+     "t": 1987,
+     "img": "guide/k_138_1987.jpg",
+     "text": "game mode."
+    },
+    {
+     "t": 1991,
+     "img": "guide/k_139_1991.jpg",
+     "text": "Two dash three has my least favorite enemy, and it's really dangerous for"
+    },
+    {
+     "t": 1994,
+     "img": "guide/k_140_1994.jpg",
+     "text": "melee heroes, the Undead Tusk. You"
+    },
+    {
+     "t": 2006,
+     "img": "guide/k_141_2006.jpg",
+     "text": "really want range heroes like Gyro or Sniper to be taking these guys out. You can see that this has an abnormally dangerous level for melee heroes including Kunkka and Legion, among others that I couldn't even fit here."
+    },
+    {
+     "t": 2026,
+     "img": "guide/k_142_2026.jpg",
+     "text": "The bosses for stage two follow the same pattern as stage one. The easiest boss also happens to have the best average reward. Morphling and Lich do majority magic damage, and this is usually the first point in the game where magic resist would even be meaningfully useful to your hero. Up to now almost everything is either physical damage or"
+    },
+    {
+     "t": 2033,
+     "img": "guide/k_143_2033.jpg",
+     "text": "just too little in order to kill you. I think Lich's incredibly high magic output is the reason that only 91% of"
+    },
+    {
+     "t": 2038,
+     "img": "guide/k_144_2038.jpg",
+     "text": "players who reach it will move on. Most players do not build magic resist"
+    },
+    {
+     "t": 2059,
+     "img": "guide/k_145_2059.jpg",
+     "text": "because it's generally not very useful throughout the game mode. I haven't seen this in any of the replays, but I have a little theory that it might be worth grabbing a cheap magic resist item just before going to the stage two boss in case you face Lich, and then you can leave it in the arena as a loss so that it doesn't influence your rolls in the next shop."
+    },
+    {
+     "t": 2066,
+     "img": "guide/k_146_2066.jpg",
+     "text": "As for Sven, he's almost all physical damage, but he does have a very dangerous stun. His minions are not"
+    },
+    {
+     "t": 2071,
+     "img": "guide/k_147_2071.jpg",
+     "text": "particularly dangerous, and as long as you avoid his stun and Storm Hammer you'll be all right."
+    },
+    {
+     "t": 2078,
+     "img": "guide/k_148_2078.jpg",
+     "text": "In the end game starting with three dash one, there's the risk of Circus Lion who"
+    },
+    {
+     "t": 2083,
+     "img": "guide/k_149_2083.jpg",
+     "text": "has the most dangerous move in the entire game mode except from the final"
+    },
+    {
+     "t": 2100,
+     "img": "guide/k_150_2100.jpg",
+     "text": "This is called boss onslaught and it kills 43 % of players that it hits. It's basically just primal beast trample on steroids. It is not very well signaled. It can be a little hard to spot in advance and you only have I think 2.5 seconds to get out of there."
+    },
+    {
+     "t": 2120,
+     "img": "guide/k_151_2120.jpg",
+     "text": "The circus lion stomps around and deals 350 to 400 damage per hit in an AoE after damage reductions. The danger in this room is not just that it has the highest damage burst, but that the same burst of damage can hit your whole team at once, meaning you can"
+    },
+    {
+     "t": 2127,
+     "img": "guide/k_152_2127.jpg",
+     "text": "get team wiped very quickly. Obviously grave mistake is your luckiest option with the lowest damage and"
+    },
+    {
+     "t": 2131,
+     "img": "guide/k_153_2131.jpg",
+     "text": "highest reward. Nearly every single team will pass that sub stage."
+    },
+    {
+     "t": 2134,
+     "img": "guide/k_154_2134.jpg",
+     "text": "Stage 3-2 has only two options and one"
+    },
+    {
+     "t": 2149,
+     "img": "guide/k_155_2149.jpg",
+     "text": "is much more dangerous than the other. I do want to flag Time Stalker though because it's kind of hard to figure out what's happening here and it is causing teams a little bit of pain. The Time Stalker can cast a slow called Time Zone, which does about 400 DPS, but"
+    },
+    {
+     "t": 2160,
+     "img": "guide/k_156_2160.jpg",
+     "text": "it also slows your attack speed by 60 % and it slows your movement, cast speed, and turn rate by 50 % Players are often trying to ignore this,"
+    },
+    {
+     "t": 2180,
+     "img": "guide/k_157_2180.jpg",
+     "text": "but it can do up to 2,000 damage after resistance if you do not move and it gives enemies a 30 % movement speed buff while they're chasing you. This doesn't usually immediately kill players, but it is kind of hard to play around long lasting spells if you don't know what they do. You really should not"
+    },
+    {
+     "t": 2191,
+     "img": "guide/k_158_2191.jpg",
+     "text": "stand in this and tank it. I'm getting a little tired of the levels, but fortunately we're almost done. This is the second to last level. It's always Midway Massacre, which just has the return of the circus lion with"
+    },
+    {
+     "t": 2194,
+     "img": "guide/k_159_2194.jpg",
+     "text": "the bigger enemies from every stage 3"
+    },
+    {
+     "t": 2210,
+     "img": "guide/k_160_2210.jpg",
+     "text": "You'll usually earn about 5,000 gold in this level minus the cost of any deaths and that goes to the final shop, which means that you'll usually have about 5,000 buckaroos to spend on souvenirs, augments, or a final big item in the"
+    },
+    {
+     "t": 2224,
+     "img": "guide/k_161_2224.jpg",
+     "text": "shop. This is the single biggest payday in the entire game, which is one reason why you want to save your cheap rerolls for when you're flush with cash at the end. Finally, we have the Puppet King, the final boss of the game mode. Only"
+    },
+    {
+     "t": 2229,
+     "img": "guide/k_162_2229.jpg",
+     "text": "61% of teams who make it to him beat him, which is actually up from the first"
+    },
+    {
+     "t": 2241,
+     "img": "guide/k_163_2241.jpg",
+     "text": "day where fewer than half of teams who made it to him beat him. He is almost entirely magical and pure burst damage, and he has six attacks. First, he has a stun. Second, he has a whip which fears your hero. Third is the spotlight, which"
+    },
+    {
+     "t": 2246,
+     "img": "guide/k_164_2246.jpg",
+     "text": "gives you a small moving circle to stand in, and if you stand outside of the"
+    },
+    {
+     "t": 2249,
+     "img": "guide/k_165_2249.jpg",
+     "text": "circle, you take progressively stronger"
+    },
+    {
+     "t": 2252,
+     "img": "guide/k_166_2252.jpg",
+     "text": "damage over time. Then he has his two most dangerous"
+    },
+    {
+     "t": 2289,
+     "img": "guide/k_167_2289.jpg",
+     "text": "attacks. The easier to dodge is called Bounce Attack. This throws balls that can stun you or they can damage you. They're fairly easy to avoid as long as you aren't standing right next to him as he casts them. Because of the way angles work, they will spread out as they roll, and that gives you wider gaps to maneuver around. The much harder to dodge attack is pretty similar, except everything comes out in a straight line. This means you can't easily dodge it just by walking away from Cocoliaci. 59% of heroes who are touched by Wheel of Wonder are killed by it, and that's just because there's so much damage and"
+    },
+    {
+     "t": 2297,
+     "img": "guide/k_168_2297.jpg",
+     "text": "the spell lasts for such a long time. Each one of them does 1,500 to 2,000 pure damage that pierces spell immunity."
+    },
+    {
+     "t": 2334,
+     "img": "guide/k_169_2334.jpg",
+     "text": "You can dodge them by using either Jewel Scepter or Wind Waker, but the Cyclone doesn't last as long as the spell does, so you will still need to dodge some things. You can also just dodge this attack outright by moving to the open wing on either side of the circle. This depends on the angle that he's throwing the saws. If he's throwing them from the bottom, you can either hide in the bottom or to the left or right side, and if he is throwing them from one of the sides, you can hide in the top or the bottom just outside of the circle here. Now, there is one advantage to this boss, which is if a player dies and has no lives left, they'll be put into a"
+    },
+    {
+     "t": 2350,
+     "img": "guide/k_170_2350.jpg",
+     "text": "casket after a few seconds, and that casket has HP. Your team can free them and give them an extra life if they are your main damage dealer, for example. Reliably beating Cagliostro requires a high amount of reliable magic damage."
+    },
+    {
+     "t": 2356,
+     "img": "guide/k_171_2356.jpg",
+     "text": "This boss has 150,000 HP, which after his armor is about"
+    },
+    {
+     "t": 2361,
+     "img": "guide/k_172_2361.jpg",
+     "text": "effective HP against attacks, but he"
+    },
+    {
+     "t": 2368,
+     "img": "guide/k_173_2368.jpg",
+     "text": "only has 35% magic resistance. So magic damage kills them over three times faster. Successful strategies are almost"
+    },
+    {
+     "t": 2374,
+     "img": "guide/k_174_2374.jpg",
+     "text": "always dominated by single target magic damage during the Cagliostro fight. When"
+    },
+    {
+     "t": 2380,
+     "img": "guide/k_175_2380.jpg",
+     "text": "I look at the fastest final boss completions I can find in tens of thousands of replays that I've parsed,"
+    },
+    {
+     "t": 2390,
+     "img": "guide/k_176_2390.jpg",
+     "text": "almost all of them are sniper, and almost all of those snipers have just one souvenir. That's training scope, and it powers up assassinate over the course"
+    },
+    {
+     "t": 2395,
+     "img": "guide/k_177_2395.jpg",
+     "text": "of a game. Along with some augments, these strategies are just insane to"
+    },
+    {
+     "t": 2395,
+     "img": null,
+     "text": "If you want to beat Cagliostro, you need one or two players to specialize in sustainable, fast, primarily single target magic damage, and that'll leave you with two or three heroes on your team to focus on AoE clear and tanking for the earlier levels. You can essentially think of this entire mode as a team-based escort mission. You're going to have one player who can basically solo the final boss, but they're very unlikely to be able to survive the mob based levels on their own. So your job is to get them to the final boss so that they can win it for you. It's kind of just like a real game of Dota when you think about it. That's your carry, but they only really come online in these single target boss"
+    }
+   ]
+  },
+  {
+   "title": "Finally What You Probably Came Here for: Heroes",
+   "start": 2436,
+   "end": 2806,
+   "blocks": [
+    {
+     "t": 2479,
+     "img": "guide/k_178_2479.jpg",
+     "text": "It's finally time to talk about heroes. You know, the actual first decision you make in the game. The cheat sheets are more of a guide to what tends to work best with each hero, but it doesn't tell you which heroes are best in which situations. All the data here is going to look at the gesture difficulty, but the findings are closely mirrored in other difficulties as well. Largo, Kunkka, Legion Commander, and Dark Seer reach Cagliostro most often. There are a few outlier souvenirs which are much more likely to reach the end as well, although a bit of this is selection bias, it's still very useful and fairly interesting. Legion Commander"
+    },
+    {
+     "t": 2515,
+     "img": "guide/k_179_2515.jpg",
+     "text": "and Axe have about 8 to 9% chance of picking Rigwarl's back plate as their starting souvenir, and in about a quarter of games they'll have it before the end. For both heroes, runs with that souvenir reach the final boss 18% more often. The biggest improvement was from Timbersaw taking Voodoo Staff, a souvenir that gives him a Voodoo Ward whenever he casts his normal ultimate. That one souvenir boosts his rate of reaching the final stage by 25 percentage points. Despite that, players are only picking it as their starting souvenir in fewer than one in three times it's offered, which is crazy."
+    },
+    {
+     "t": 2523,
+     "img": "guide/k_180_2523.jpg",
+     "text": "The best hero by damage in general is Gyrocopter, but a lot of heroes are able to surpass Gyro's average if they have the right souvenir. However, this end of"
+    },
+    {
+     "t": 2526,
+     "img": "guide/k_181_2526.jpg",
+     "text": "game damage summary really isn't that"
+    },
+    {
+     "t": 2532,
+     "img": "guide/k_182_2532.jpg",
+     "text": "useful. What you really care about is single target damage that's going to help you beat Cagliostro in the final"
+    },
+    {
+     "t": 2540,
+     "img": "guide/k_183_2540.jpg",
+     "text": "fight. For this, Muerta's average is the best, but Sniper can get up to the same level if he has that training scope. The drag is that without training scope, he"
+    },
+    {
+     "t": 2555,
+     "img": "guide/k_184_2555.jpg",
+     "text": "is outside of the top five heroes. Basically, training scope is taken as about a quarter of his starting souvenirs, and it's in his final kit 41% of runs. However, without getting that item and getting it fairly early in the"
+    },
+    {
+     "t": 2562,
+     "img": "guide/k_185_2562.jpg",
+     "text": "run, Sniper is a pretty mid-tier hero despite the really extraordinary peaks that he's able to achieve."
+    },
+    {
+     "t": 2565,
+     "img": "guide/k_186_2565.jpg",
+     "text": "Axe is the best tank followed by Legion"
+    },
+    {
+     "t": 2570,
+     "img": "guide/k_187_2570.jpg",
+     "text": "Commander. Overall, it looks like Largo is the best all-around hero followed by"
+    },
+    {
+     "t": 2575,
+     "img": "guide/k_188_2575.jpg",
+     "text": "Kunkka. If your team needs a tank, Timbersaw or Legion Commander will be better, though."
+    },
+    {
+     "t": 2584,
+     "img": "guide/k_189_2584.jpg",
+     "text": "In terms of peak performance, if we just look at the best 5 % of results for each hero, Gyrocopter and Troll have the best average results. However, these ranks"
+    },
+    {
+     "t": 2593,
+     "img": "guide/k_190_2593.jpg",
+     "text": "don't fully account for player skill or experience, and this is a key issue that I've seen with all the other guides so far released on this mode. You can't"
+    },
+    {
+     "t": 2609,
+     "img": "guide/k_191_2609.jpg",
+     "text": "just look at the end of game win rate and stats and say that the hero who wins the most is the best. The problem is that not all the heroes are available early in the game, so some heroes are being played just by higher difficulties or by better players."
+    },
+    {
+     "t": 2616,
+     "img": "guide/k_192_2616.jpg",
+     "text": "Also, as players unlock blessing points, the characters they play will appear better because they have hidden buffs."
+    },
+    {
+     "t": 2619,
+     "img": "guide/k_193_2619.jpg",
+     "text": "After all this work, I wanted to do it"
+    },
+    {
+     "t": 2640,
+     "img": "guide/k_194_2640.jpg",
+     "text": "right, so I took the time to parse 22,000 complete run and built a multiple regression, which is a simple prediction model that can try to isolate the impact of a hero away from other controls like lobby difficulty, rank of the player, and the number of blessing points that were used in the run. From this regression, we get a window that we can be pretty sure is the expected win rate"
+    },
+    {
+     "t": 2670,
+     "img": "guide/k_195_2670.jpg",
+     "text": "of the hero when controlling for things like the quality of the player and the quality of the team. Here, it looks like Axe is the most underrated hero by a lot. Hoodwink and Void Spirit are both overrated. More than likely, players with more blessings or just more individual skill are playing these heroes. That all makes their win rate look better than the hero's base kit deserves. Techies and Snapfire are tied for the worst with a case to be made for Void Spirit, Marci, or Falcon Lombardi,"
+    },
+    {
+     "t": 2708,
+     "img": "guide/k_196_2708.jpg",
+     "text": "I mean Kez. Their overall performance is too close together for us to be 100% sure who is the worst, but it's probably either Techies or Snapfire. If we build a similar regression to score compositions, the best single team comp after controlling for variables is Largo, Legion Commander, Timbersaw plus one hero, and that one hero will usually be that single target damage dealer that you need. Our model predicts this trio will win of jester difficulty games and the actual result we find is 70.1."
+    },
+    {
+     "t": 2760,
+     "img": "guide/k_197_2760.jpg",
+     "text": "It's time we've hit the common refrain on this channel, which is we are now over 40 minutes and there is a lot more I could go over here. I have detailed maps of every level. I have detailed statistics from every combat, every fight. There's a lot to go through. If this video does well, I will break out for a couple of more nuanced analysis on specific parts, especially if you leave me some questions in the comments. If you like this video, please go over to Patreon. You can get readouts of everything I've talked about here for your reference that you can keep easily available while you're playing and it doesn't require a subscription. I just ask for a small one-time tip in order to make sure that this channel is sustainable. But while you're over there, if you have 75 cents a week to throw to me to make sure I'm able to continue to do heavy Dota analysis and you know, please consider subscribing."
+    },
+    {
+     "t": 2804,
+     "img": "guide/k_198_2804.jpg",
+     "text": "It is what makes this possible. Speaking of which, it's time for me to thank my members. Those are my fam of the cow supporters, AI Ball, Svenge, Rose Night Fleur, Not Tad Dat, Niko, Dota 2 Powerpoints, Jack X 1 4 1, Catalin, Stan Mihausen, Dazzlator, and Alex Vertel, as well as my friend of the cows and anonymous Anna's Hummingbird, Michael B, Friendly Fire 1 3 7, Adriel, Hanna's Leek, Soul Nestoli, and the Goat Man, plus the fan of the cow supporters down at the bottom of your screen. This channel truly would not be possible without these people. I'm very grateful to them and I hope you are as well because if you're not on this list, the guide you just watched was subsidized by these fine people. Okay, thank you for watching. Please remember to like and subscribe and I'll see you in the next"
+    }
+   ]
+  }
+ ]
+}

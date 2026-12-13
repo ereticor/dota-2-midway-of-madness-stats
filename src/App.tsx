@@ -5,6 +5,7 @@ import { HeroPage } from './components/HeroPage';
 import { AntiquesPage, ChangesPage, ComparePage, GuidePage, ItemsPage } from './components/Pages';
 import { GameHeroPage } from './components/GamePool';
 import { LivePage } from './components/Live';
+import { ReplaysPage } from './components/Replays';
 
 function useRoute(): Route {
   const [r, setR] = useState(() => parseHash(location.hash));
@@ -57,6 +58,11 @@ export default function App() {
                 Live stats
               </a>
             )}
+            {data.replays && (
+              <a href="#/replays" className={route.page === 'replays' ? 'active' : ''}>
+                Replays
+              </a>
+            )}
             <a href="#/antiques" className={route.page === 'antiques' ? 'active' : ''}>
               Antiques
             </a>
@@ -96,6 +102,7 @@ export default function App() {
           {route.page === 'guide' && <GuidePage key={route.chapter} chapter={route.chapter} />}
           {route.page === 'compare' && <ComparePage />}
           {route.page === 'live' && <LivePage />}
+          {route.page === 'replays' && <ReplaysPage />}
           <footer className="muted small">
             Data transcribed from{' '}
             <a href={data.guide.video.url} target="_blank" rel="noreferrer">

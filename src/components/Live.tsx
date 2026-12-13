@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { fmtTime, useData } from '../data';
 import type { Live, WL } from '../types';
 import { HeroIcon, ItemIcon, useHeroName, useItemModal } from './Icons';
+import { HeroReplays } from './Replays';
 
 // Live stats come from public/data/live.json, built by scripts/live/update.mjs from OpenDota.
 
@@ -266,6 +267,9 @@ export function HeroLive({ heroKey, videoWr }: { heroKey: string; videoWr?: numb
           </p>
         </section>
       )}
+      <div className="span2">
+        <HeroReplays heroKey={heroKey} />
+      </div>
       {modal}
     </div>
   );

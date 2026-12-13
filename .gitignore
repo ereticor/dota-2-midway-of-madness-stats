@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Replay parser build output
+scripts/replays/parser/target
+*.dem

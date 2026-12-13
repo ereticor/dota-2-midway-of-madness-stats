@@ -166,6 +166,25 @@ export type Live = {
     antiqueTimes: Record<string, { n: number; sum: number; w: number }>;
   };
 };
+export type Replays = {
+  meta: { updated: string; runs: number; wins: number; days: number; first: string | null; last: string | null };
+  deaths: [number, number, string, number, number, number][]; // x, y, hero, killer index, game time, won
+  killerNames: string[];
+  killers: Record<string, number>;
+  heroKillers: Record<string, Record<string, number>>;
+  souvenirs: Record<string, WL>;
+  heroSouvenirs: Record<string, Record<string, WL>>;
+  souvenirCount: Record<string, WL>;
+  antiques: Record<string, { n: number; w: number; sum: number }>;
+  progress: Record<string, { runs: number; wins: number; sum: number }>;
+  modifiers: Record<string, WL>;
+  abilities: Record<string, WL>;
+  discovery: {
+    gameEvents: Record<string, { n: number; runs: number; sample: string | null }>;
+    rulesFields: Record<string, { changes: number; sample: unknown }>;
+    eventClasses: string[];
+  };
+};
 export type Data = {
   heroes: Hero[];
   items: Record<string, Item>;
@@ -174,4 +193,5 @@ export type Data = {
   guide: Guide;
   game: Game;
   live: Live | null;
+  replays: Replays | null;
 };

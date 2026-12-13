@@ -25,6 +25,7 @@ The 11 heroes added after the video (Arc Warden, Bex & Bogg, Dawnbreaker, Dazzle
 Other pages:
 
 - **Live stats**: every hero's live win rate next to the video's, the best and worst trios, run lengths, what kills players and when antiques get completed
+- **Replays**: from parsed replays: a map of where heroes die, souvenir win rates, what kills heroes, how far runs get and when antiques are bought
 - **All heroes**: a sortable comparison table
 - **Antiques**: every antique in 7.42b (26 finished plus their antique components), with every recipe, cost and hero pool. Filter by hero.
 - **Items**: an index of every item in the mode. Click an item for its stats and abilities, every recipe, the full recipe tree, what it builds into, and which heroes can get it.
@@ -89,5 +90,28 @@ Known limitations:
 - **Incremental:** `public/data/live.json` keeps the totals plus a cursor (the last match id read), so each run only reads new matches. Run it with `node scripts/live/update.mjs` (Node 22+). Budget settings are at the top of the script.
 
 Limits: the public data has no difficulty, souvenirs, augments, shop rolls, NPC choices or round reached. TheWonderCow's numbers come from his own replay parsing and are split by difficulty, so the live and video win rates are not directly comparable. Four new antiques (Apex, Arcanist's Armor, Vermillion Robe, Vindicator's Axe) are newer than the item id table and are counted as unknown ids for now.
+
+### Parsed replays
+
+`scripts/replays` downloads real replays and reads what the public match data leaves out: souvenirs, death positions, purchases, kills of event bosses, modifiers and game events. It is a job you start for a date range. It stops when the range is done, so it is not always running.
+
+1. For each day, it samples public runs that lasted 10+ minutes.
+2. It asks OpenDota for each run's replay key (a parse request), then downloads the replay from Valve.
+3. `scripts/replays/parser` (Java, using [clarity](https://github.com/skadistats/clarity)) dumps each replay to JSON. The replay itself is deleted.
+4. Summaries are saved as `data/replays/runs/<day>/<match>.json.gz`, and `scripts/replays/aggregate.mjs` builds `public/data/replays.json` from them.
+
+Days that already have enough runs are skipped, so running it again only fills the gaps. Valve keeps replays for about two weeks, so older days cannot be filled in later.
+
+**On GitHub Actions:** Actions → **Parse replays** → Run workflow. Enter the first day, the day to stop before, runs per day and a cap. Actions minutes are free for public repositories; private repositories get 2,000 free minutes a month. A run of 150 replays takes roughly one to two hours. When it is done, the job commits the results and starts the Pages deploy.
+
+**Locally** (JDK 21, Maven and Node 22.15+ needed):
+
+```bash
+mvn -q -f scripts/replays/parser/pom.xml package
+FROM=2026-12-10 UNTIL=2026-12-14 PER_DAY=40 node scripts/replays/run.mjs
+node scripts/replays/aggregate.mjs
+```
+
+Settings are listed at the top of `scripts/replays/run.mjs`. The event's data layout is undocumented, so the parser also records which event entity classes, game events and game-state fields exist. The page lists them under “Raw event data”, which shows what can be added to the analysis next, such as difficulty, round reached and augments.
 
 All data and analysis belong to [TheWonderCow](https://www.youtube.com/@thewondercow) (written version on Patreon). Dota 2 icons © Valve. This is a fan-made, non-commercial viewer.

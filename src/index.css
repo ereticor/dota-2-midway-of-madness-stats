@@ -634,3 +634,25 @@ blockquote {
 .bar-fill.neg-fill {
   background: var(--neg);
 }
+
+/* Replays */
+.death-map {
+  width: 100%;
+  max-height: 620px;
+  display: block;
+  margin: 8px 0;
+}
+.death-map-bg {
+  fill: var(--bg);
+  stroke: var(--line);
+  stroke-width: 20;
+}
+.death {
+  opacity: 0.45;
+}
+.death.won {
+  fill: var(--pos);
+}
+.death.lost {
+  fill: var(--neg);
+}

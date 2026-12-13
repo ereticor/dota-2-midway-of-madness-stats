@@ -20,13 +20,12 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { API, get, post, sql, stats, firstIdAfter } from '../lib/opendota.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, '../../public/data/live.json');
 const IDS = JSON.parse(await readFile(path.join(here, 'ids.json'), 'utf8'));
 
-const API = 'https://api.opendota.com/api';
-const KEY = process.env.OPENDOTA_API_KEY;
 const SINCE = process.env.SINCE ?? '2026-12-10T00:00:00Z';
 const ITEM_SAMPLE = +(process.env.ITEM_SAMPLE ?? 600);
 const PARSE_REQUESTS = +(process.env.PARSE_REQUESTS ?? 30);
@@ -34,48 +33,6 @@ const MAX_CHUNKS = +(process.env.MAX_CHUNKS ?? 60);
 const CHUNK = 500_000; // match ids per explorer query (~300k rows, ~25 MB)
 const MIN_DURATION = 600; // runs shorter than 10 minutes are early quits, not real attempts
 const LATE = 1800; // runs that reached 30 minutes; item win rates use only these
-const GAP = KEY ? 250 : 1100; // ms between calls
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let calls = 0;
-
-async function get(url, tries = 5) {
-  const u = KEY ? url + (url.includes('?') ? '&' : '?') + 'api_key=' + KEY : url;
-  for (let i = 0; i < tries; i++) {
-    calls++;
-    await sleep(GAP);
-    try {
-      const r = await fetch(u, { signal: AbortSignal.timeout(120_000) });
-      if (r.status === 429) {
-        await sleep(65_000);
-        continue;
-      }
-      const j = await r.json();
-      if (j && (j.error || j.err)) {
-        const e = String(j.error || j.err);
-        if (/rate limit/i.test(e)) {
-          await sleep(65_000);
-          continue;
-        }
-        throw new Error(e);
-      }
-      return j;
-    } catch (e) {
-      if (i === tries - 1) throw e;
-      await sleep(5000 * (i + 1));
-    }
-  }
-  throw new Error('gave up on ' + url);
-}
-
-async function post(url) {
-  calls++;
-  await sleep(GAP);
-  const u = KEY ? url + '?api_key=' + KEY : url;
-  const r = await fetch(u, { method: 'POST', signal: AbortSignal.timeout(60_000) }).catch(() => null);
-  if (!r) return null;
-  return r.ok ? r.json() : null;
-}
 
 // Progress is saved after every step, so an interrupted run loses little.
 async function save() {
@@ -83,8 +40,6 @@ async function save() {
   live.meta.runs = live.totals.n;
   await writeFile(OUT, JSON.stringify(live));
 }
-
-const sql = (q) => get(`${API}/explorer?sql=${encodeURIComponent(q)}`).then((j) => j.rows);
 
 // ---------- state ----------
 
@@ -119,19 +74,6 @@ const add = (obj, k, w) => {
 };
 
 // ---------- 1. hero / team win rates from the SQL explorer ----------
-
-async function firstIdAfter(t) {
-  // Binary search over match ids with /publicMatches (each page has start times).
-  let hi = (await get(`${API}/publicMatches`))[0].match_id;
-  let lo = hi - 40_000_000;
-  while (hi - lo > 200_000) {
-    const mid = Math.floor((lo + hi) / 2);
-    const page = await get(`${API}/publicMatches?less_than_match_id=${mid}`);
-    if (!page.length || page[0].start_time < t) lo = mid;
-    else hi = mid;
-  }
-  return lo;
-}
 
 async function readRuns() {
   // Stop ~2.5 hours behind the newest match: runs that started later may still be in progress,
@@ -328,4 +270,4 @@ for (const id of pick(lateIds, PARSE_REQUESTS)) {
 }
 
 await save();
-console.log(`done: ${live.totals.n} runs, ${live.items.runs} with items, ${P.runs} parsed; ${calls} calls in ${Math.round((Date.now() - t0) / 1000)} s`);
+console.log(`done: ${live.totals.n} runs, ${live.items.runs} with items, ${P.runs} parsed; ${stats.calls} calls in ${Math.round((Date.now() - t0) / 1000)} s`);

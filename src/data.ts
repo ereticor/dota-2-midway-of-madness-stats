@@ -14,9 +14,9 @@ export async function loadData(): Promise<Data> {
     get('guide.json'),
     get('game.json'),
   ]);
-  // Live stats are optional: the site still works without live.json.
-  const live = await get('live.json').catch(() => null);
-  return { heroes, items, abilities, antiques, guide, game, live };
+  // Live stats and replay data are optional: the site still works without them.
+  const [live, replays] = await Promise.all([get('live.json').catch(() => null), get('replays.json').catch(() => null)]);
+  return { heroes, items, abilities, antiques, guide, game, live, replays };
 }
 
 export const DataCtx = createContext<Data | null>(null);
@@ -33,7 +33,8 @@ export type Route =
   | { page: 'guide'; chapter?: number }
   | { page: 'compare' }
   | { page: 'changes' }
-  | { page: 'live' };
+  | { page: 'live' }
+  | { page: 'replays' };
 
 export function parseHash(h: string): Route {
   const [page, key] = h.replace(/^#\/?/, '').split('/');
@@ -43,6 +44,7 @@ export function parseHash(h: string): Route {
   if (page === 'compare') return { page: 'compare' };
   if (page === 'changes') return { page: 'changes' };
   if (page === 'live') return { page: 'live' };
+  if (page === 'replays') return { page: 'replays' };
   return { page: 'hero', key: page === 'hero' && key ? key : '' };
 }
 

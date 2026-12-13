@@ -4,6 +4,8 @@ A small React + Vite app that lets you browse the data from TheWonderCow's video
 [“The hidden math that lets you break Dota's new game mode, Midway of Madness”](https://youtu.be/CyHEiwndAuc),
 updated with the current items, antiques and hero pools from patch 7.42b (the Act II finale), which came out after the video.
 
+Live site: https://ereticor.github.io/dota-2-midway-of-madness-stats/
+
 Pick a hero to see everything from that hero's three cheat-sheet pages:
 
 - **Overview**: win rate, games played, chance of success by round (all runs plus difficulties 0–2), top souvenirs, the biggest item win-rate swings, skill build and allies
@@ -39,6 +41,12 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build    # static site in dist/ (relative paths, so it can be hosted anywhere)
 ```
+
+## Deploy
+
+Every push to `main` builds the site and deploys it to GitHub Pages, using `.github/workflows/deploy.yml`.
+Turn Pages on once under **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+The site is then at https://ereticor.github.io/dota-2-midway-of-madness-stats/.
 
 ## Where the data comes from
 

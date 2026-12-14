@@ -2,8 +2,9 @@
 //
 // Runs locally. Each pass of the loop:
 //   1. checks the runs it asked OpenDota about: once a run has a replay URL, it downloads the
-//      replay from Valve, runs the Java parser (scripts/replays/parser) on it and stores the parsed
-//      summary in the database. The replay file is deleted right away.
+//      replay from Valve into memory, streams it into the Java parser (scripts/replays/parser) and
+//      stores the parsed summary in the database. Replays are never written to disk, and a run
+//      that is already in the database is never downloaded again.
 //   2. keeps IN_FLIGHT parse requests open, oldest days first (Valve deletes old replays first).
 //      Each day gets up to PER_DAY parsed runs; candidates are sampled from OpenDota's SQL explorer.
 //
@@ -48,11 +49,10 @@
 //   PARSER_CLASSPATH  run the parser from compiled classes instead of the jar (for development)
 //   OPENDOTA_RESERVE  daily calls to leave unused, default 30
 
-import { writeFile, rm, access } from 'node:fs/promises';
+import { access } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { API, get, post, sql, stats, sleep, firstIdAfter, OutOfBudget, canSpend } from '../lib/opendota.mjs';
@@ -167,10 +167,13 @@ async function download(m) {
   throw new Error('replay download failed');
 }
 
-function parse(file) {
+// Streams the replay into the parser on stdin; resolves with the parser's JSON.
+function parse(dem) {
   return new Promise((resolve, reject) => {
     const args = PARSER_CP ? ['-cp', PARSER_CP, 'midway.ReplayDump'] : ['-jar', PARSER];
-    const p = spawn(JAVA, ['-Xmx1500m', ...args, file]);
+    const p = spawn(JAVA, ['-Xmx1500m', ...args, '-']);
+    p.stdin.on('error', () => {}); // the parser exiting early is reported by its exit code
+    p.stdin.end(dem);
     const out = [];
     let err = '';
     p.stdout.on('data', (c) => out.push(c));
@@ -199,17 +202,17 @@ function stripSchema(dump) {
   if (changed) kvSet(db, 'schema', schema);
   delete dump.schema;
   delete dump.classes; // entity class counts: only useful while exploring
+  delete dump.modifiers; // buff timings: not used by the analysis, a fifth of the size
   return dump;
 }
 
 const SLOTS = ['item_0', 'item_1', 'item_2', 'item_3', 'item_4', 'item_5', 'backpack_0', 'backpack_1', 'backpack_2', 'item_neutral', 'item_neutral2'];
 
 async function processRun(m) {
+  if (q('select 1 from runs where id = ?').get(m.match_id)) return; // parsed before: no second download
   const dem = await download(m);
-  const file = path.join(tmpdir(), `${m.match_id}.dem`);
-  await writeFile(file, dem);
-  try {
-    const dump = stripSchema(await parse(file));
+  {
+    const dump = stripSchema(await parse(dem));
     const rec = {
       id: m.match_id,
       start: m.start_time,
@@ -226,8 +229,6 @@ async function processRun(m) {
       dump,
     };
     saveRun(db, day(m.start_time * 1000), rec);
-  } finally {
-    await rm(file, { force: true });
   }
 }
 

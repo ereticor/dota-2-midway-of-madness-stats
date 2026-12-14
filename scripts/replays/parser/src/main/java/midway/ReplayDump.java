@@ -16,7 +16,9 @@ import skadistats.clarity.processor.runner.Context;
 import skadistats.clarity.processor.runner.SimpleRunner;
 import skadistats.clarity.processor.stringtables.StringTables;
 import skadistats.clarity.processor.stringtables.UsesStringTable;
+import skadistats.clarity.source.InputStreamSource;
 import skadistats.clarity.source.MappedFileSource;
+import skadistats.clarity.source.Source;
 import skadistats.clarity.wire.dota.common.proto.DOTACombatLog.DOTA_COMBATLOG_TYPES;
 
 import java.io.PrintStream;
@@ -325,11 +327,15 @@ public class ReplayDump {
 
     public static void main(String[] args) throws Exception {
         if (args.length != 1) {
-            System.err.println("usage: java -jar replay-dump.jar match.dem");
+            System.err.println("usage: java -jar replay-dump.jar match.dem   (or - to read the replay from stdin)");
             System.exit(2);
         }
         ReplayDump d = new ReplayDump();
-        new SimpleRunner(new MappedFileSource(args[0])).runWith(d);
+        // "-": the replay comes in on stdin, so it never has to be written to disk.
+        Source src = args[0].equals("-")
+                ? new InputStreamSource(new java.io.BufferedInputStream(System.in, 1 << 20))
+                : new MappedFileSource(args[0]);
+        new SimpleRunner(src).runWith(d);
         d.write(new PrintStream(System.out, true, StandardCharsets.UTF_8));
     }
 }

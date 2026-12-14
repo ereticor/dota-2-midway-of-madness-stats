@@ -1,7 +1,7 @@
 # build a verification sheet: rows of crop + top3 refs with names
 from PIL import Image, ImageDraw, ImageFont
 import os
-REF='C:/Temp/claude/s/733107266082/scratchpad/ref'
+REF='work/ref'
 def sheet(entries, out, kind='items', cell=(88,64)):
     # entries: list of (label, PIL crop, [(name,score),...])
     W = 160 + (cell[0]+150)*4

@@ -1,6 +1,6 @@
 import numpy as np, os, json
 from PIL import Image
-REF='C:/Temp/claude/s/733107266082/scratchpad/ref'
+REF='work/ref'
 _cache={}
 def load_refs(kind, size, crop_frac=None):
     key=(kind,size,crop_frac)

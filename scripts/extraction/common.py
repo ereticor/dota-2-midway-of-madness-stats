@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 from match import match, norm, load_refs
-V = 'C:/Temp/claude/s/733107266082/scratchpad/vid'
+V = 'work/vid'
 _eng = None
 def eng():
     global _eng

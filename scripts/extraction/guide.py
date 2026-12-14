@@ -1,5 +1,5 @@
 import json, re, os, shutil
-V='C:/Temp/claude/s/733107266082/scratchpad/vid'
+V='work/vid'
 OUT='D:/work/repos/midway-of-madness/public'
 cues=json.load(open(f'{V}/cues.json'))
 info=json.load(open(f'{V}/v.info.json',encoding='utf8'))

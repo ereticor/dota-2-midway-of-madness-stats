@@ -4,8 +4,8 @@ from PIL import Image
 sys.path.insert(0,'.')
 from match import norm, match_refine, match
 from icons import bgmask
-V='C:/Temp/claude/s/733107266082/scratchpad/vid'
-REF='C:/Temp/claude/s/733107266082/scratchpad/ref'
+V='work/vid'
+REF='work/ref'
 APP='D:/work/repos/midway-of-madness/public'
 ITEMS=json.load(open(f'{REF}/items.json',encoding='utf8'))
 ABIL=json.load(open(f'{REF}/abilities.json',encoding='utf8'))

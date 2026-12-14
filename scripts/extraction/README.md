@@ -1,6 +1,6 @@
 # Extraction pipeline (Python)
 
-These are the scripts that produced `public/data`. They were run once from a scratch folder, so paths at the top of `common.py`, `match.py`, `build.py` and `merge_game.py` (`V`, `REF`, `APP`, `ROOT`) point to that location. Edit those paths before running them again.
+These are the scripts that produced `public/data`. They expect a `work/` folder (the video frames in `work/vid`, reference icons in `work/ref`) in the folder they are run from; paths are set at the top of each script (`V`, `REF`, `APP`, `ROOT`).
 
 Requirements: Python 3.12+, `yt-dlp`, `ffmpeg`, `numpy`, `pillow`, `rapidocr`, `onnxruntime`.
 

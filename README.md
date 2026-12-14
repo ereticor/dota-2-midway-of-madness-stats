@@ -93,7 +93,9 @@ Limits: the public data has no difficulty, souvenirs, augments, shop rolls, NPC 
 `scripts/replays` downloads real replays and reads what the public match data leaves out: difficulty, round reached, lives bought, souvenirs and their levels, augments and their tiers, death positions and killers, purchases and kills of event bosses.
 
 1. It samples public runs that lasted 35+ minutes, oldest days first (Valve deletes replays after about two weeks). In the first 40 replays every run that reached the final boss lasted that long, and 21 of the 25 runs that lasted that long reached it. `MIN_DURATION=600` samples every real attempt instead.
-2. It asks OpenDota for each run's replay key (a parse request), then downloads the replay from Valve. Often the key never arrives; such runs are asked for again once, three hours later.
+2. It gets each run's replay key (cluster and salt, which make up the download URL), then downloads the replay from Valve. Keys come from:
+   - **Valve's Game Coordinator** (default on Windows): `scripts/replays/gc_keys.py` asks it through the Steam client already running and logged in on the machine, the way the Dota client does when you open a match. It uses Dota's own `steam_api64.dll`, needs no password and costs no OpenDota calls; each key takes about a second. Steam shows the account as playing Dota 2 meanwhile, and it does not run while Dota 2 is open. Valve limits these lookups per account (about 100 a day by OpenDota's notes; `GC_DAILY` caps them, default 300), so when they stop being answered the job pauses them for three hours.
+   - **OpenDota** otherwise: a parse request makes OpenDota fetch the key. It costs 10 calls and often the key never arrives; such runs are asked for again once, three hours later.
 3. `scripts/replays/parser` (Java, using [clarity](https://github.com/skadistats/clarity)) dumps each replay to JSON. The replay itself is deleted.
 4. The parsed summary (about 6 KB) goes into a local SQLite database, `data/local/midway.db`, which is not committed. `scripts/replays/aggregate.mjs` builds `public/data/replays.json` from it.
 
@@ -112,7 +114,7 @@ PUSH=1 npm run collect     # also commit public/data and push after each round
 
 The steps can be run alone: `node scripts/live/update.mjs`, `node scripts/replays/run.mjs`, `node scripts/replays/aggregate.mjs`. Settings are listed at the top of each script.
 
-**OpenDota's free tier** allows 3,000 calls a day and 60 a minute. An explorer query or a parse request costs 10 calls, a match lookup 1. The scripts read the calls left from OpenDota's response headers and stop cleanly before the limit. A day of live stats costs about 400 calls; the rest goes to replays, at about 15-25 calls per parsed replay, so roughly 100 replays a day.
+**OpenDota's free tier** allows 3,000 calls a day and 60 a minute. An explorer query or a parse request costs 10 calls, a match lookup 1. The scripts read the calls left from OpenDota's response headers and stop cleanly before the limit. A day of live stats costs about 400 calls. With Game Coordinator keys a replay costs OpenDota almost nothing (candidates come 300 per explorer query); with OpenDota keys it costs about 15-25 calls, roughly 100 replays a day.
 
 The event's data layout is undocumented, so the parser also records which event entity classes, game events and game-state fields exist. The page lists them under “Raw event data”.
 

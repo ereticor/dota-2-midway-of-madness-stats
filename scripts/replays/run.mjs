@@ -12,9 +12,17 @@
 // replays every run that got there lasted 35+ minutes, and 21 of the 25 runs that lasted that long
 // got there. Each run records the filter it was sampled with, so aggregate.mjs can tell samples apart.
 //
-// A parse request is what makes OpenDota fetch the replay key from Valve. Often the key never
-// arrives; such runs are asked for again once after RETRY_AFTER, then given up on. A replay that
-// Valve has already deleted marks the run "expired"; after 3 of those the day is skipped.
+// Replay keys (cluster + salt, needed for the download URL) come from one of two places:
+//   gc        (default on Windows) Valve's Game Coordinator, asked through the Steam client that is
+//             running on this machine (scripts/replays/gc_keys.py). Costs no OpenDota calls, answers
+//             in a second and says when a replay has expired. Valve limits it per account (about
+//             100 a day by OpenDota's notes; GC_DAILY caps it here), so when it stops answering the
+//             job pauses it for 3 hours and uses OpenDota meanwhile.
+//   opendota  a parse request makes OpenDota fetch the key. Costs 10 calls and often the key never
+//             arrives; such runs are asked for again once after RETRY_AFTER, then given up on.
+// A replay Valve has deleted marks the run "expired"; after 3 of those the day is skipped. (The
+// Game Coordinator's own replay state says "expired" after about a week, but such replays were
+// still downloadable, so only a failed download counts.)
 //
 // OpenDota's free tier allows 3,000 calls a day; a parse request costs 10, an explorer query 10,
 // a match lookup 1. The job stops when the day's budget is spent (or waits for the next day with
@@ -27,7 +35,11 @@
 // Environment:
 //   FROM, UNTIL    ISO dates (UTC days). Defaults: the event start, and 3 hours ago
 //   PER_DAY        parsed runs wanted per day, default 150
-//   IN_FLIGHT      parse requests open at once, default 12
+//   KEYS           where replay keys come from: gc or opendota (see above)
+//   GC_BATCH       match ids per Game Coordinator session, default 25
+//   GC_DAILY       Game Coordinator lookups per day at most, default 300
+//   PYTHON         Python 3 launcher for gc_keys.py (default: py on Windows, else python3)
+//   IN_FLIGHT      OpenDota parse requests open at once, default 12
 //   MIN_DURATION   shortest run to sample, in seconds, default 2100 (600 samples every real attempt)
 //   MAX_MINUTES    stop after this long (0 = no limit), default 0
 //   WAIT           1 = when the daily budget is spent, wait for it to refill instead of stopping
@@ -60,6 +72,10 @@ const WAIT = process.env.WAIT === '1';
 const PARSER = process.env.PARSER ?? path.join(here, 'parser/target/replay-dump.jar');
 const JAVA = process.env.JAVA ?? 'java';
 const PARSER_CP = process.env.PARSER_CLASSPATH;
+const KEYS = process.env.KEYS ?? (process.platform === 'win32' ? 'gc' : 'opendota');
+const GC_BATCH = +(process.env.GC_BATCH ?? 25);
+const GC_DAILY = +(process.env.GC_DAILY ?? 300);
+const PYTHON = process.env.PYTHON ?? (process.platform === 'win32' ? 'py' : 'python3');
 
 const MIN_DURATION = +(process.env.MIN_DURATION ?? 2100);
 const CHECK_EVERY = 10 * 60_000; // look at a requested run this often
@@ -205,7 +221,7 @@ async function processRun(m) {
         level: p.level,
         deaths: p.deaths,
         nw: p.net_worth,
-        items: SLOTS.map((s) => p[s]).filter(Boolean), // final item ids, to map ids to item names
+        items: p.items ?? SLOTS.map((s) => p[s]).filter(Boolean), // final item ids, to map ids to item names
       })),
       dump,
     };
@@ -213,6 +229,88 @@ async function processRun(m) {
   } finally {
     await rm(file, { force: true });
   }
+}
+
+// ---------- replay keys from the Game Coordinator ----------
+
+const today = () => day(Date.now());
+const gcUsedToday = () => kvGet(db, 'gc:' + today(), 0);
+const gcReady = () => KEYS === 'gc' && kvGet(db, 'gcPausedUntil', 0) < Date.now() && gcUsedToday() < GC_DAILY;
+
+function gcKeys(ids) {
+  return new Promise((resolve) => {
+    const p = spawn(PYTHON, ['-I', path.join(here, 'gc_keys.py')]);
+    let out = '';
+    p.stdout.on('data', (c) => (out += c));
+    p.stderr.on('data', () => {});
+    p.on('error', () => resolve({ rows: [], stopped: `cannot start ${PYTHON}` }));
+    p.on('close', () => {
+      // steam_api64.dll prints its own lines too; ours are the JSON ones.
+      const lines = out.split(/\r?\n/).filter((l) => l.startsWith('{')).map((l) => JSON.parse(l));
+      const done = lines.find((l) => l.done);
+      resolve({ rows: lines.filter((l) => !l.done), stopped: done ? done.stopped : 'gc_keys.py failed' });
+    });
+    p.stdin.end(ids.join('\n'));
+  });
+}
+
+// Candidates from the oldest open days first, refilling a day's pool once per pass.
+async function pickCandidates(limit) {
+  const picked = [];
+  const refilled = new Set();
+  const pick = (d, n) =>
+    q(`select id, day from queue where status = 'candidate' and day = ? and coalesce(duration, 0) >= ? order by requests, random() limit ?`).all(d, MIN_DURATION, n);
+  for (const d of openDays()) {
+    const want = PER_DAY - count('select count(*) from runs where day = ?', d) - count(`select count(*) from queue where status = 'requested' and day = ?`, d);
+    if (want <= 0) continue;
+    const n = Math.min(want, limit - picked.length);
+    let rows = pick(d, n);
+    if (!rows.length && !refilled.has(d)) {
+      refilled.add(d);
+      if (await addCandidates(d)) rows = pick(d, n);
+    }
+    picked.push(...rows);
+    if (picked.length >= limit) break;
+  }
+  return picked;
+}
+
+async function gcPass() {
+  const batch = await pickCandidates(Math.min(GC_BATCH, GC_DAILY - gcUsedToday()));
+  if (!batch.length) return false;
+  const { rows, stopped } = await gcKeys(batch.map((r) => r.id));
+  kvSet(db, 'gc:' + today(), gcUsedToday() + rows.length);
+  const dayOf = new Map(batch.map((r) => [r.id, r.day]));
+  const mark = (id, status, error) => q('update queue set status = ?, error = ?, checked_at = ? where id = ?').run(status, error, Date.now(), id);
+  for (const g of rows) {
+    const d = dayOf.get(g.id);
+    if (g.result !== 1) mark(g.id, 'failed', `Game Coordinator: result ${g.result}`);
+    else if (g.state === 1 || !g.salt || !g.cluster) mark(g.id, 'failed', 'no replay recorded');
+    else {
+      const m = {
+        match_id: g.id,
+        replay_url: `http://replay${g.cluster}.valve.net/570/${g.id}_${g.salt}.dem.bz2`,
+        start_time: g.start,
+        duration: g.duration,
+        radiant_win: g.outcome === 2,
+        players: g.players,
+      };
+      try {
+        await processRun(m);
+        parsedNow++;
+        log(`${d}: parsed ${g.id} (${count('select count(*) from runs where day = ?', d)} that day, key from the Game Coordinator)`);
+      } catch (e) {
+        mark(g.id, e instanceof Expired ? 'expired' : 'failed', String(e.message).slice(0, 300));
+        log(`${d}: ${g.id} ${e.message.slice(0, 120)}`);
+      }
+    }
+  }
+  if (stopped) {
+    const wait = /Dota 2 is running/.test(stopped) ? 30 * 60_000 : 3 * 3600_000;
+    kvSet(db, 'gcPausedUntil', Date.now() + wait);
+    log(`Game Coordinator: ${stopped}; using OpenDota for the next ${wait / 60_000} minutes`);
+  }
+  return true;
 }
 
 // ---------- the loop ----------
@@ -299,12 +397,21 @@ async function waitForBudget() {
 
 for (;;) {
   if (timeUp()) break;
-  try {
-    await checkRequested();
-    await fillRequests();
-  } catch (e) {
-    if (!(e instanceof OutOfBudget)) throw e;
-    log(e.message);
+  // OpenDota running out only stops the OpenDota parts; Game Coordinator keys need no budget.
+  let out = false;
+  const od = async (fn) => {
+    try {
+      return await fn();
+    } catch (e) {
+      if (!(e instanceof OutOfBudget)) throw e;
+      out = true;
+    }
+  };
+  await od(checkRequested);
+  if (gcReady() && (await od(gcPass))) continue; // keys from the Game Coordinator: no waiting
+  if (!out && !gcReady()) await od(fillRequests);
+  if (out) {
+    log('OpenDota daily budget used up');
     if (!WAIT) break;
     await waitForBudget();
     continue;

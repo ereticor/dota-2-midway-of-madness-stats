@@ -166,19 +166,25 @@ export type Live = {
     antiqueTimes: Record<string, { n: number; sum: number; w: number }>;
   };
 };
+export type WL3 = [number, number, number]; // [runs, wins, sum of levels]
 export type Replays = {
-  meta: { updated: string; runs: number; wins: number; days: number; first: string | null; last: string | null };
-  deaths: [number, number, string, number, number, number][]; // x, y, hero, killer index, game time, won
+  meta: { updated: string; runs: number; wins: number; days: number; first: string | null; last: string | null; maxRound: number };
+  difficulty: Record<string, WL3>;
+  reached: Record<string, number[]>;
+  roundStart: Record<string, [number, number]>;
+  lives: Record<string, WL3>;
+  deaths: [number, number, string, number, number, number, number, number | null][]; // x, y, hero, killer, time, won, round, difficulty
   killerNames: string[];
   killers: Record<string, number>;
   heroKillers: Record<string, Record<string, number>>;
-  souvenirs: Record<string, WL>;
-  heroSouvenirs: Record<string, Record<string, WL>>;
-  souvenirCount: Record<string, WL>;
+  roundKillers: Record<string, Record<string, number>>;
+  souvenirs: Record<string, WL3>;
+  heroSouvenirs: Record<string, Record<string, WL3>>;
+  souvenirCount: Record<string, WL3>;
+  augments: Record<string, WL3>;
+  heroAugments: Record<string, Record<string, WL3>>;
   antiques: Record<string, { n: number; w: number; sum: number }>;
   progress: Record<string, { runs: number; wins: number; sum: number }>;
-  modifiers: Record<string, WL>;
-  abilities: Record<string, WL>;
   discovery: {
     gameEvents: Record<string, { n: number; runs: number; sample: string | null }>;
     rulesFields: Record<string, { changes: number; sample: unknown }>;

@@ -1,42 +1,67 @@
 import { useMemo, useState } from 'react';
 import { fmtTime, useData } from '../data';
-import type { Replays, WL } from '../types';
+import type { Replays, WL3 } from '../types';
 import { ItemIcon, SouvenirName, useHeroName, useItemModal, useSouvenirModal } from './Icons';
 
 // Data from public/data/replays.json, built by scripts/replays (replays parsed with clarity).
 
 const pct = (w: number, n: number) => (n ? (100 * w) / n : 0);
 const f1 = (x: number) => x.toFixed(1);
-const label = (k: string) =>
-  k
-    .replace(/^(npc_dota_|modifier_|item_)/, '')
-    .replace(/^(dark_carnival_|dc_)/, '')
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+const title = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
+const label = (k: string) => title(k.replace(/^(npc_dota_|modifier_|item_)/, '').replace(/^(dark_carnival_|dc_)/, '').replace(/_/g, ' '));
+
+/** "hoodwink_bushwack_AbilityCooldown_AbilityManaCost" -> "Bushwack Cooldown Mana Cost" (hero name dropped on its own page) */
+function augmentLabel(k: string, heroKey?: string) {
+  const s = heroKey && k.startsWith(heroKey + '_') ? k.slice(heroKey.length + 1) : k;
+  return title(s.replace(/Ability/g, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_+/g, ' ').trim());
+}
+
+function Delta({ v }: { v: number }) {
+  return (
+    <span className={v > 0 ? 'pos' : v < 0 ? 'neg' : ''}>
+      {v > 0 ? '+' : ''}
+      {f1(v)}
+    </span>
+  );
+}
 
 /** Every hero death, drawn where it happened. */
 export function DeathMap({ data, heroKey }: { data: Replays; heroKey?: string }) {
   const [killer, setKiller] = useState(-1);
-  const pts = useMemo(() => data.deaths.filter((d) => (!heroKey || d[2] === heroKey) && (killer < 0 || d[3] === killer)), [data, heroKey, killer]);
+  const [round, setRound] = useState(-1);
+  const pts = useMemo(
+    () => data.deaths.filter((d) => (!heroKey || d[2] === heroKey) && (killer < 0 || d[3] === killer) && (round < 0 || d[6] === round)),
+    [data, heroKey, killer, round],
+  );
   const all = data.deaths;
   if (!all.length) return <p className="muted">No deaths recorded yet.</p>;
-  // Fixed bounds from every death, so maps for different heroes line up.
+  // Fixed bounds from every death, so maps for different heroes and filters line up.
   const xs = all.map((d) => d[0]);
   const ys = all.map((d) => d[1]);
-  const pad = 300;
+  const pad = 400;
   const x0 = Math.min(...xs) - pad;
   const x1 = Math.max(...xs) + pad;
   const y0 = Math.min(...ys) - pad;
   const y1 = Math.max(...ys) + pad;
-  const top = Object.entries(heroKey ? (data.heroKillers[heroKey] ?? {}) : data.killers)
+  const counts = heroKey ? (data.heroKillers[heroKey] ?? {}) : data.killers;
+  const top = Object.entries(counts)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 12)
+    .slice(0, 10)
     .map(([k]) => data.killerNames.indexOf(k))
     .filter((i) => i >= 0);
-  const r = (x1 - x0) / 160;
+  const rounds = [...new Set(all.map((d) => d[6]))].sort((a, b) => a - b);
+  const r = (x1 - x0) / 170;
   return (
     <div>
       <div className="filters">
+        <select value={round} onChange={(e) => setRound(+e.target.value)}>
+          <option value={-1}>All rounds</option>
+          {rounds.map((x) => (
+            <option key={x} value={x}>
+              Round {x}
+            </option>
+          ))}
+        </select>
         <button className={`chip${killer < 0 ? ' active' : ''}`} onClick={() => setKiller(-1)}>
           All killers
         </button>
@@ -50,40 +75,70 @@ export function DeathMap({ data, heroKey }: { data: Replays; heroKey?: string })
         <rect x={x0} y={-y1} width={x1 - x0} height={y1 - y0} className="death-map-bg" />
         {pts.map((d, i) => (
           <circle key={i} cx={d[0]} cy={-d[1]} r={r} className={d[5] ? 'death won' : 'death lost'}>
-            <title>{`${d[2]} · ${label(data.killerNames[d[3]])} · ${fmtTime(d[4])}`}</title>
+            <title>{`${d[2]} · ${label(data.killerNames[d[3]])} · round ${d[6]} · ${fmtTime(d[4])}`}</title>
           </circle>
         ))}
       </svg>
       <p className="muted small">
-        {pts.length} deaths. Blue: the run was won anyway; red: the run was lost. Positions are game-world coordinates; the event's arenas
-        are spread over the map, so each cluster is one arena.
+        {pts.length} deaths. Blue: the run was still won; red: the run was lost. Each arena of the event is a separate part of the map, so
+        each cluster is one arena.
       </p>
     </div>
   );
 }
 
-function SouvenirTable({ rows, base, open }: { rows: [string, WL][]; base: number; open: (k: string) => void }) {
+function SouvenirTable({ rows, base, open }: { rows: [string, WL3][]; base: number; open: (k: string) => void }) {
   return (
     <table className="tbl">
       <thead>
         <tr>
           <th>Souvenir</th>
-          <th>Runs</th>
+          <th>Hero-runs</th>
+          <th>Avg level</th>
           <th>Win rate</th>
           <th>vs average</th>
         </tr>
       </thead>
       <tbody>
-        {rows.map(([k, [n, w]]) => (
+        {rows.map(([k, [n, w, lv]]) => (
           <tr key={k}>
             <td>
               <SouvenirName k={k} videoName={label(k)} onOpen={open} compact />
             </td>
             <td className="muted">{n}</td>
+            <td className="muted">{f1(lv / n)}</td>
             <td>{f1(pct(w, n))}%</td>
-            <td className={pct(w, n) >= base ? 'pos' : 'neg'}>
-              {pct(w, n) >= base ? '+' : ''}
-              {f1(pct(w, n) - base)}
+            <td>
+              <Delta v={pct(w, n) - base} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function AugmentTable({ rows, base, heroKey }: { rows: [string, WL3][]; base: number; heroKey?: string }) {
+  return (
+    <table className="tbl">
+      <thead>
+        <tr>
+          <th>Augment</th>
+          <th>Hero-runs</th>
+          <th>Avg tier</th>
+          <th>Win rate</th>
+          <th>vs average</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([k, [n, w, t]]) => (
+          <tr key={k}>
+            <td title={k}>{augmentLabel(k, heroKey)}</td>
+            <td className="muted">{n}</td>
+            <td className="muted">{f1(t / n)}</td>
+            <td>{f1(pct(w, n))}%</td>
+            <td>
+              <Delta v={pct(w, n) - base} />
             </td>
           </tr>
         ))}
@@ -97,20 +152,30 @@ export function HeroReplays({ heroKey }: { heroKey: string }) {
   const { replays } = useData();
   const { openSouvenir, souvenirModal } = useSouvenirModal();
   if (!replays || !replays.meta.runs) return null;
-  const sv = Object.entries(replays.heroSouvenirs[heroKey] ?? {})
-    .filter(([, [n]]) => n >= 3)
-    .sort((a, b) => b[1][0] - a[1][0]);
-  const heroRuns = Object.values(replays.heroKillers[heroKey] ?? {}).reduce((a, b) => a + b, 0);
+  const sv = Object.entries(replays.heroSouvenirs[heroKey] ?? {}).sort((a, b) => b[1][0] - a[1][0]);
+  const aug = Object.entries(replays.heroAugments[heroKey] ?? {}).sort((a, b) => b[1][0] - a[1][0]);
   const base = pct(replays.meta.wins, replays.meta.runs);
-  if (!sv.length && !heroRuns) return null;
+  if (!sv.length && !aug.length && !replays.heroKillers[heroKey]) return null;
   return (
     <div className="grid2">
-      <section className="card">
-        <h3>Souvenirs held at the end of a run</h3>
-        {sv.length ? <SouvenirTable rows={sv.slice(0, 20)} base={base} open={openSouvenir} /> : <p className="muted">Not enough parsed runs yet.</p>}
-        <p className="muted small">From parsed replays. Souvenirs seen in fewer than 3 runs are hidden.</p>
+      <section className="card span2">
+        <h3>From parsed replays</h3>
+        <p className="muted small">
+          {replays.meta.runs} replays parsed in total ({replays.meta.first} to {replays.meta.last}). With samples this small, single-run
+          souvenirs and augments are just what one player picked; look at the most common ones. Win rates compare with the {f1(base)}% of all
+          parsed runs.
+        </p>
       </section>
       <section className="card">
+        <h3>Souvenirs held at the end</h3>
+        {sv.length ? <SouvenirTable rows={sv.slice(0, 15)} base={base} open={openSouvenir} /> : <p className="muted">None yet.</p>}
+      </section>
+      <section className="card">
+        <h3>Augments at the end</h3>
+        {aug.length ? <AugmentTable rows={aug.slice(0, 15)} base={base} heroKey={heroKey} /> : <p className="muted">None yet.</p>}
+        {aug.length > 0 && <p className="muted small">Tier is the augment's level.</p>}
+      </section>
+      <section className="card span2">
         <h3>Where this hero dies</h3>
         <DeathMap data={replays} heroKey={heroKey} />
       </section>
@@ -134,21 +199,26 @@ export function ReplaysPage() {
     );
   const m = replays.meta;
   const base = pct(m.wins, m.runs);
+  const diffs = Object.keys(replays.difficulty).sort();
   const sv = Object.entries(replays.souvenirs)
-    .filter(([, [n]]) => n >= 5)
-    .sort((a, b) => pct(b[1][1], b[1][0]) - pct(a[1][1], a[1][0]));
-  const progress = Object.entries(replays.progress)
-    .filter(([, p]) => p.runs >= Math.max(3, m.runs * 0.05))
-    .map(([k, p]) => ({ k, share: pct(p.runs, m.runs), wr: pct(p.wins, p.runs), t: p.sum / p.runs }))
-    .sort((a, b) => a.t - b.t);
+    .filter(([, [n]]) => n >= 3)
+    .sort((a, b) => b[1][0] - a[1][0]);
+  const aug = Object.entries(replays.augments)
+    .filter(([, [n]]) => n >= 3)
+    .sort((a, b) => b[1][0] - a[1][0]);
   const antiques = Object.entries(replays.antiques)
-    .filter(([, a]) => a.n >= 3)
+    .filter(([, a]) => a.n >= 2)
     .map(([k, a]) => ({ k, n: a.n, t: a.sum / a.n, wr: pct(a.w, a.n) }))
     .sort((a, b) => a.t - b.t);
   const killers = Object.entries(replays.killers).sort((a, b) => b[1] - a[1]).slice(0, 15);
   const killTotal = Object.values(replays.killers).reduce((a, b) => a + b, 0);
-  const counts = Object.entries(replays.souvenirCount).sort((a, b) => +a[0] - +b[0]);
-  const top = (o: Record<string, WL>) => Object.entries(o).sort((a, b) => b[1][0] - a[1][0]).slice(0, 40);
+  const rounds = Array.from({ length: m.maxRound + 1 }, (_, i) => i);
+  const deadliest = (r: number) =>
+    Object.entries(replays.roundKillers[r] ?? {})
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 2);
+  const deathsIn = (r: number) => Object.values(replays.roundKillers[r] ?? {}).reduce((a, b) => a + b, 0);
+  const lives = Object.entries(replays.lives).sort((a, b) => +a[0] - +b[0]);
 
   return (
     <div>
@@ -174,12 +244,109 @@ export function ReplaysPage() {
         </div>
       </div>
       <p className="muted small">
-        A random sample of public runs that lasted 10+ minutes. Each replay is downloaded from Valve and parsed with{' '}
+        A random sample of public runs that lasted 10+ minutes. Each replay is downloaded from Valve and read with{' '}
         <a href="https://github.com/skadistats/clarity" target="_blank" rel="noreferrer">
           clarity
         </a>
         . Samples are small, so treat win rates here as rough.
       </p>
+
+      <div className="grid2">
+        <section className="card">
+          <h3>Win rate by difficulty</h3>
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>Difficulty</th>
+                <th>Runs</th>
+                <th>Win rate</th>
+              </tr>
+            </thead>
+            <tbody>
+              {diffs.map((d) => {
+                const [n, w] = replays.difficulty[d];
+                return (
+                  <tr key={d}>
+                    <td>{d}</td>
+                    <td className="muted">{n}</td>
+                    <td>{f1(pct(w, n))}%</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="muted small">The difficulty number as the game stores it.</p>
+        </section>
+
+        <section className="card">
+          <h3>Lives bought</h3>
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>Lives bought (team)</th>
+                <th>Runs</th>
+                <th>Win rate</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lives.map(([k, [n, w]]) => (
+                <tr key={k}>
+                  <td>{k}</td>
+                  <td className="muted">{n}</td>
+                  <td>{f1(pct(w, n))}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="card span2">
+          <h3>How far runs get</h3>
+          <div className="scroll-x">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Round</th>
+                  <th>Starts at</th>
+                  <th>Reached (all)</th>
+                  {diffs.map((d) => (
+                    <th key={d}>Difficulty {d}</th>
+                  ))}
+                  <th>Deaths</th>
+                  <th>Deadliest</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rounds.map((r) => {
+                  const all = replays.reached.all ?? [];
+                  const st = replays.roundStart[r];
+                  return (
+                    <tr key={r}>
+                      <td>{r === 0 ? 'Start' : r}</td>
+                      <td className="muted">{st ? fmtTime(st[1] / st[0]) : '0:00'}</td>
+                      <td>{f1(pct(all[r] ?? 0, all[0] ?? 0))}%</td>
+                      {diffs.map((d) => {
+                        const a = replays.reached[d] ?? [];
+                        return <td key={d}>{f1(pct(a[r] ?? 0, a[0] ?? 0))}%</td>;
+                      })}
+                      <td className="muted">{deathsIn(r)}</td>
+                      <td className="small">
+                        {deadliest(r)
+                          .map(([k, n]) => `${label(k)} (${n})`)
+                          .join(', ')}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted small">
+            Round numbers are the game's own counter (0 is the starting room). The share of runs that got to each round, overall and per
+            difficulty, like the video's “chance of success” charts.
+          </p>
+        </section>
+      </div>
 
       <section className="card">
         <h3>Where heroes die</h3>
@@ -188,10 +355,16 @@ export function ReplaysPage() {
 
       <div className="grid2">
         <section className="card">
-          <h3>Souvenirs by win rate</h3>
+          <h3>Souvenirs</h3>
           <SouvenirTable rows={sv.slice(0, 40)} base={base} open={openSouvenir} />
-          <p className="muted small">Souvenirs held at the end of the run, seen in at least 5 hero-runs. Compared with the {f1(base)}% average.</p>
+          <p className="muted small">Held at the end of the run, seen in at least 3 hero-runs, most common first.</p>
         </section>
+        <section className="card">
+          <h3>Augments</h3>
+          <AugmentTable rows={aug.slice(0, 40)} base={base} />
+          <p className="muted small">Held at the end of the run, seen in at least 3 hero-runs, most common first. Tier is the augment's level.</p>
+        </section>
+
         <section className="card">
           <h3>What kills heroes</h3>
           <table className="tbl">
@@ -207,62 +380,15 @@ export function ReplaysPage() {
           </table>
         </section>
 
-        <section className="card">
-          <h3>How far runs get</h3>
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Event unit killed</th>
-                <th>Avg time</th>
-                <th>Runs</th>
-                <th>Win rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              {progress.map((p) => (
-                <tr key={p.k}>
-                  <td>{label(p.k)}</td>
-                  <td>{fmtTime(p.t)}</td>
-                  <td className="muted">{f1(p.share)}%</td>
-                  <td>{f1(p.wr)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="muted small">First time each boss or event unit died in a run, and the share of runs that got that far.</p>
-        </section>
-
-        <section className="card">
-          <h3>Souvenirs held at the end</h3>
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Souvenirs</th>
-                <th>Hero-runs</th>
-                <th>Win rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              {counts.map(([c, [n, w]]) => (
-                <tr key={c}>
-                  <td>{c}</td>
-                  <td className="muted">{n}</td>
-                  <td>{f1(pct(w, n))}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-
         {antiques.length > 0 && (
-          <section className="card span2">
+          <section className="card">
             <h3>When antiques are bought</h3>
             <table className="tbl">
               <thead>
                 <tr>
                   <th>Antique</th>
                   <th>Purchases</th>
-                  <th>Average time</th>
+                  <th>Avg time</th>
                   <th>Win rate</th>
                 </tr>
               </thead>
@@ -285,17 +411,9 @@ export function ReplaysPage() {
         <section className="card span2">
           <details>
             <summary>
-              <b>Raw event data</b> <span className="muted small">(modifiers, abilities, game events and game-state fields found in the replays)</span>
+              <b>Raw event data</b> <span className="muted small">(game events and state fields found in the replays, for further analysis)</span>
             </summary>
             <div className="grid2">
-              <div>
-                <h4>Event modifiers</h4>
-                <RawTable rows={top(replays.modifiers)} />
-              </div>
-              <div>
-                <h4>Event abilities</h4>
-                <RawTable rows={top(replays.abilities)} />
-              </div>
               <div>
                 <h4>Game events</h4>
                 <table className="tbl small">
@@ -312,13 +430,13 @@ export function ReplaysPage() {
                 </table>
               </div>
               <div>
-                <h4>Game-state fields</h4>
+                <h4>State fields</h4>
                 <table className="tbl small">
                   <tbody>
                     {Object.entries(replays.discovery.rulesFields).map(([k, f]) => (
                       <tr key={k}>
                         <td>{k}</td>
-                        <td className="muted">{String(f.sample)}</td>
+                        <td className="muted">{f.changes} changes</td>
                       </tr>
                     ))}
                   </tbody>
@@ -330,26 +448,9 @@ export function ReplaysPage() {
           </details>
         </section>
       </div>
-      <p className="muted small">Heroes in the sample: {Object.keys(replays.heroKillers).map(name).join(', ')}.</p>
+      <p className="muted small">Heroes in the sample: {[...new Set([...Object.keys(replays.heroKillers), ...Object.keys(replays.heroSouvenirs)])].map(name).sort().join(', ')}.</p>
       {modal}
       {souvenirModal}
     </div>
   );
 }
-
-function RawTable({ rows }: { rows: [string, WL][] }) {
-  return (
-    <table className="tbl small">
-      <tbody>
-        {rows.map(([k, [n, w]]) => (
-          <tr key={k}>
-            <td>{k}</td>
-            <td className="muted">{n}</td>
-            <td>{f1(pct(w, n))}%</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-

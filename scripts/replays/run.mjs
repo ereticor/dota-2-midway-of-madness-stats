@@ -19,6 +19,7 @@
 //   BATCH          parse requests in flight at once, default 8
 //   PARSER         path to replay-dump.jar (default: scripts/replays/parser/target/replay-dump.jar)
 //   JAVA           java executable (default: java)
+//   PARSER_CLASSPATH  run the parser from compiled classes instead of the jar (for development)
 //   OPENDOTA_API_KEY  optional
 
 import { mkdir, readFile, writeFile, rm, readdir, access } from 'node:fs/promises';
@@ -44,12 +45,13 @@ const MAX_MINUTES = +(process.env.MAX_MINUTES ?? 300);
 const BATCH = +(process.env.BATCH ?? 8);
 const PARSER = process.env.PARSER ?? path.join(here, 'parser/target/replay-dump.jar');
 const JAVA = process.env.JAVA ?? 'java';
+const PARSER_CP = process.env.PARSER_CLASSPATH;
 const MIN_DURATION = 600;
 const t0 = Date.now();
 const timeUp = () => Date.now() - t0 > MAX_MINUTES * 60_000;
 
 try {
-  await access(PARSER);
+  if (!PARSER_CP) await access(PARSER);
 } catch {
   console.error(`Parser not found at ${PARSER}. Build it first: mvn -q -f scripts/replays/parser/pom.xml package`);
   process.exit(1);
@@ -104,8 +106,9 @@ async function candidates(d, want, skip) {
 // Ask OpenDota for the replay key, then wait until the match has a replay URL.
 async function replayUrl(id) {
   await post(`${API}/request/${id}`);
-  for (let i = 0; i < 40; i++) {
-    await sleep(15_000);
+  // OpenDota's parse queue can take a while; check every 30 s for up to 25 minutes.
+  for (let i = 0; i < 50; i++) {
+    await sleep(30_000);
     const m = await get(`${API}/matches/${id}`).catch(() => null);
     if (m?.replay_url) return m;
   }
@@ -135,7 +138,8 @@ async function download(m) {
 
 function parse(file) {
   return new Promise((resolve, reject) => {
-    const p = spawn(JAVA, ['-Xmx1500m', '-jar', PARSER, file]);
+    const args = PARSER_CP ? ['-cp', PARSER_CP, 'midway.ReplayDump'] : ['-jar', PARSER];
+    const p = spawn(JAVA, ['-Xmx1500m', ...args, file]);
     const out = [];
     let err = '';
     p.stdout.on('data', (c) => out.push(c));
@@ -156,6 +160,7 @@ function parse(file) {
 function stripSchema(dump) {
   for (const [cls, fields] of Object.entries(dump.schema ?? {})) state.schema[cls] ??= fields;
   delete dump.schema;
+  delete dump.classes; // entity class counts: only useful while exploring
   return dump;
 }
 

@@ -64,8 +64,8 @@ public class ReplayDump {
 
     String entityName(Entity e) {
         try {
-            if (e == null || !e.hasProperty("m_pEntity.m_nameStringableIndex")) return null;
-            int idx = e.getProperty("m_pEntity.m_nameStringableIndex");
+            if (e == null || !e.hasProperty("m_pEntity.m_nameStringTableIndex")) return null;
+            int idx = e.getProperty("m_pEntity.m_nameStringTableIndex");
             StringTable t = stringTables.forName("EntityNames");
             return t != null && idx >= 0 && t.hasIndex(idx) ? t.getNameByIndex(idx) : null;
         } catch (RuntimeException ex) {
@@ -141,7 +141,7 @@ public class ReplayDump {
     public void onCreated(Entity e) {
         String cls = e.getDtClass().getDtName();
         classCounts.merge(cls, 1, Integer::sum);
-        if (EVENT_CLASS.matcher(cls).matches() && !schema.containsKey(cls)) schema.put(cls, fields(e, null, 300));
+        if (EVENT_CLASS.matcher(cls).matches() && !schema.containsKey(cls)) schema.put(cls, fields(e, null, 2000));
         if (cls.startsWith("CDOTA_Unit_Hero_")) {
             String name = entityName(e);
             if (name != null) heroHandles.putIfAbsent(name, e.getHandle());
@@ -159,7 +159,24 @@ public class ReplayDump {
         } catch (RuntimeException ex) {
             return;
         }
-        rules.add("[" + esc(replayTime()) + "," + esc(name) + "," + esc(v) + "]");
+        rules.add("[" + esc(lastGameTime) + "," + esc(name) + "," + esc(v) + "]");
+    }
+
+    static final Pattern MODE_FIELD = Pattern.compile("m_nCurrentRoundNumber|m_eCurrentGameState|m_vecPlayerData\\.\\d+\\.m_nLivesPuchased");
+
+    /** Round number, game state, round score and lives bought, as they change during the run. */
+    @OnEntityPropertyChanged(classPattern = "CDOTA_DarkCarnival_GameMode", propertyPattern = ".*")
+    public void onMode(Entity e, FieldPath fp) {
+        if (rules.size() >= 5000) return;
+        String name = e.getNameForFieldPath(fp);
+        if (!MODE_FIELD.matcher(name).matches()) return;
+        Object v;
+        try {
+            v = e.getPropertyForFieldPath(fp);
+        } catch (RuntimeException ex) {
+            return;
+        }
+        rules.add("[" + esc(lastGameTime) + "," + esc(name) + "," + esc(v) + "]");
     }
 
     @OnGameEvent
@@ -210,26 +227,37 @@ public class ReplayDump {
 
     // ---------- output ----------
 
-    String ownedBy(int handle) {
+    static final Pattern ITEM_FIELD = Pattern.compile("m_iLevel|m_flPurchaseTime|m_iCurrentCharges");
+
+    /** Items belong to a player id (m_iPlayerOwnerID); abilities are listed on the hero (m_vecAbilities). */
+    String owned(Entity hero) {
         StringBuilder items = new StringBuilder("[");
         StringBuilder abilities = new StringBuilder("[");
-        entities.stream().forEach(e -> {
-            String cls = e.getDtClass().getDtName();
-            boolean item = cls.startsWith("CDOTA_Item");
-            boolean ability = cls.contains("Ability") || cls.contains("Talent");
-            if (!item && !ability) return;
-            try {
-                if (!e.hasProperty("m_hOwnerEntity")) return;
-                int owner = e.getProperty("m_hOwnerEntity");
-                if (owner != handle) return;
-            } catch (RuntimeException ex) {
-                return;
-            }
-            StringBuilder b = item ? items : abilities;
-            if (b.length() > 1) b.append(',');
-            b.append("{\"name\":").append(esc(entityName(e))).append(",\"class\":").append(esc(cls))
-                .append(",\"fields\":").append(fields(e, OWNED_FIELD, 40)).append('}');
-        });
+        Integer pid = hero.hasProperty("m_iPlayerID") ? hero.getProperty("m_iPlayerID") : null;
+        if (pid != null) {
+            entities.stream().forEach(e -> {
+                if (!e.getDtClass().getDtName().startsWith("CDOTA_Item")) return;
+                try {
+                    if (!e.hasProperty("m_iPlayerOwnerID") || !pid.equals(e.getProperty("m_iPlayerOwnerID"))) return;
+                } catch (RuntimeException ex) {
+                    return;
+                }
+                if (items.length() > 1) items.append(',');
+                items.append("{\"name\":").append(esc(entityName(e))).append(",\"fields\":").append(fields(e, ITEM_FIELD, 5)).append('}');
+            });
+        }
+        Iterator<FieldPath> it = hero.getState().fieldPathIterator();
+        while (it.hasNext()) {
+            FieldPath fp = it.next();
+            if (!hero.getNameForFieldPath(fp).startsWith("m_vecAbilities.")) continue;
+            Object h = hero.getPropertyForFieldPath(fp);
+            if (!(h instanceof Integer handle) || handle == INVALID_HANDLE) continue;
+            Entity a = entities.getByHandle(handle);
+            if (a == null) continue;
+            if (abilities.length() > 1) abilities.append(',');
+            int level = a.hasProperty("m_iLevel") ? (Integer) a.getProperty("m_iLevel") : 0;
+            abilities.append("{\"name\":").append(esc(entityName(a))).append(",\"level\":").append(level).append('}');
+        }
         return "\"items\":" + items.append(']') + ",\"abilities\":" + abilities.append(']');
     }
 
@@ -245,7 +273,7 @@ public class ReplayDump {
             if (i++ > 0) b.append(',');
             b.append("{\"hero\":").append(esc(h.getKey()));
             if (e != null) {
-                b.append(',').append(ownedBy(e.getHandle()));
+                b.append(',').append(owned(e));
                 b.append(",\"fields\":").append(fields(e, OWNED_FIELD, 60));
             }
             b.append('}');

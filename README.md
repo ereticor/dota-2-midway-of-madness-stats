@@ -92,7 +92,7 @@ Limits: the public data has no difficulty, souvenirs, augments, shop rolls, NPC 
 
 `scripts/replays` downloads real replays and reads what the public match data leaves out: difficulty, round reached, lives bought, souvenirs and their levels, augments and their tiers, death positions and killers, purchases and kills of event bosses.
 
-1. It samples public runs that lasted 10+ minutes, oldest days first (Valve deletes replays after about two weeks).
+1. It samples public runs that lasted 35+ minutes, oldest days first (Valve deletes replays after about two weeks). In the first 40 replays every run that reached the final boss lasted that long, and 21 of the 25 runs that lasted that long reached it. `MIN_DURATION=600` samples every real attempt instead.
 2. It asks OpenDota for each run's replay key (a parse request), then downloads the replay from Valve. Often the key never arrives; such runs are asked for again once, three hours later.
 3. `scripts/replays/parser` (Java, using [clarity](https://github.com/skadistats/clarity)) dumps each replay to JSON. The replay itself is deleted.
 4. The parsed summary (about 6 KB) goes into a local SQLite database, `data/local/midway.db`, which is not committed. `scripts/replays/aggregate.mjs` builds `public/data/replays.json` from it.

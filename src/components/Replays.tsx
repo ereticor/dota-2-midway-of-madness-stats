@@ -244,7 +244,8 @@ export function ReplaysPage() {
         </div>
       </div>
       <p className="muted small">
-        A random sample of public runs that lasted 10+ minutes. Each replay is downloaded from Valve and read with{' '}
+        Random public runs. The first {m.open} were sampled from every run of 10+ minutes; the rest ({m.late}) only from runs of 35+
+        minutes, which nearly always reach the final boss, so more of the sample is spent on late-game data. Each replay is downloaded from Valve and read with{' '}
         <a href="https://github.com/skadistats/clarity" target="_blank" rel="noreferrer">
           clarity
         </a>
@@ -261,24 +262,30 @@ export function ReplaysPage() {
                 <th>Rounds</th>
                 <th>Runs</th>
                 <th>Win rate</th>
+                <th>Reached final boss</th>
+                <th>Beat it</th>
               </tr>
             </thead>
             <tbody>
               {diffs.map((d) => {
                 const [n, w] = replays.difficulty[d];
+                const [fn, fw] = replays.finalBoss?.[d] ?? [0, 0];
                 return (
                   <tr key={d}>
                     <td>{d}</td>
                     <td className="muted">{replays.lastRound?.[d] ?? '?'}</td>
                     <td className="muted">{n}</td>
                     <td>{f1(pct(w, n))}%</td>
+                    <td className="muted">{fn}</td>
+                    <td>{fn ? `${f1(pct(fw, fn))}%` : '-'}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
           <p className="muted small">
-            The difficulty number as the game stores it. Rounds is the last round of a run: every won run on difficulty 1-3 ends after
+            Win rates here lean high: most replays are sampled from runs of 35+ minutes. “Beat it” is the share of runs that reached the
+            final boss and won. The difficulty number as the game stores it. Rounds is the last round of a run: every won run on difficulty 1-3 ends after
             round 14, on 4-5 after round 15.
           </p>
         </section>
@@ -349,7 +356,8 @@ export function ReplaysPage() {
             </table>
           </div>
           <p className="muted small">
-            Round numbers are the game's own counter (0 is the starting room). Difficulties 1-3 have no round 15, so the “all” column
+            Only the {m.open} runs sampled from all runs of 10+ minutes count here, since the rest were picked for being long. Round numbers
+            are the game's own counter (0 is the starting room). Difficulties 1-3 have no round 15, so the “all” column
             drops there. The share of runs that got to each round, overall and per
             difficulty, like the video's “chance of success” charts.
           </p>

@@ -34,9 +34,11 @@ const runs = db.prepare('select rec from runs order by day, id').all().map((r) =
 const dirs = db.prepare('select distinct day from runs order by day').all().map((r) => r.day);
 
 const out = {
-  meta: { updated: new Date().toISOString(), runs: runs.length, wins: 0, days: dirs.length, first: dirs[0] ?? null, last: dirs.at(-1) ?? null, maxRound: 0 },
+  // open: runs sampled from every run of 10+ minutes; late: runs sampled from 35+ minute runs (see run.mjs)
+  meta: { updated: new Date().toISOString(), runs: runs.length, wins: 0, open: 0, late: 0, days: dirs.length, first: dirs[0] ?? null, last: dirs.at(-1) ?? null, maxRound: 0 },
   difficulty: {}, // difficulty -> [runs, wins]
-  reached: {}, // difficulty ("all" too) -> [runs that reached round 0, 1, 2, ...]
+  reached: {}, // difficulty ("all" too) -> [runs that reached round 0, 1, 2, ...]; unfiltered sample only
+  finalBoss: {}, // difficulty -> [runs that reached the last round, wins]; all runs
   lastRound: {}, // difficulty -> the run's last round (highest round any won run ended on)
   roundStart: {}, // round -> [count, sum of start times]
   lives: {}, // lives bought in the run -> [runs, wins]
@@ -82,12 +84,17 @@ for (const r of runs) {
   out.meta.maxRound = Math.max(out.meta.maxRound, maxRound);
   const dk = diff === null ? '?' : String(diff);
   add(out.difficulty, dk, w);
+  // "How far runs get" needs runs sampled without a length filter.
+  const open = (r.sample?.minDuration ?? 600) <= 600;
+  if (open) out.meta.open++;
+  else out.meta.late++;
   // Difficulties 1-3 end after round 14, 4-5 after round 15; won runs show where the end is.
   if (w) out.lastRound[dk] = Math.max(out.lastRound[dk] ?? 0, maxRound);
-  for (const key of ['all', dk]) {
-    const arr = (out.reached[key] ??= []);
-    for (let i = 0; i <= maxRound; i++) arr[i] = (arr[i] ?? 0) + 1;
-  }
+  if (open)
+    for (const key of ['all', dk]) {
+      const arr = (out.reached[key] ??= []);
+      for (let i = 0; i <= maxRound; i++) arr[i] = (arr[i] ?? 0) + 1;
+    }
   starts.forEach((t, i) => {
     if (i === 0 || t === undefined) return;
     const s = (out.roundStart[i] ??= [0, 0]);
@@ -163,6 +170,22 @@ for (const r of runs) {
     const e = (out.discovery.rulesFields[f] ??= { changes: 0, sample: v });
     e.changes++;
   }
+}
+
+// Final boss: the last round is 14 on difficulty 1-3 and 15 on 4-5 (fixed, as won runs show).
+const LAST = { 1: 14, 2: 14, 3: 14, 4: 15, 5: 15 };
+for (const r of runs) {
+  let diff = null;
+  let maxRound = 0;
+  for (const [, f, v] of r.dump?.rules ?? []) {
+    if (f === 'm_pGameRules.m_nCustomGameDifficulty') diff = v;
+    else if (f === 'm_nCurrentRoundNumber') maxRound = Math.max(maxRound, v);
+  }
+  const last = LAST[diff] ?? out.lastRound[diff];
+  if (last === undefined || maxRound < last) continue;
+  const fb = (out.finalBoss[diff] ??= [0, 0]);
+  fb[0]++;
+  if (r.win) fb[1]++;
 }
 
 out.discovery.eventClasses = Object.keys(kvGet(db, 'schema', {}));

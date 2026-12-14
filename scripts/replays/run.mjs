@@ -7,6 +7,11 @@
 //   2. keeps IN_FLIGHT parse requests open, oldest days first (Valve deletes old replays first).
 //      Each day gets up to PER_DAY parsed runs; candidates are sampled from OpenDota's SQL explorer.
 //
+// Only runs of MIN_DURATION seconds or more are sampled, 35 minutes by default: those are the runs
+// that reached the final boss (round 14 on difficulty 1-3, round 15 on 4-5). In the first 40
+// replays every run that got there lasted 35+ minutes, and 21 of the 25 runs that lasted that long
+// got there. Each run records the filter it was sampled with, so aggregate.mjs can tell samples apart.
+//
 // A parse request is what makes OpenDota fetch the replay key from Valve. Often the key never
 // arrives; such runs are asked for again once after RETRY_AFTER, then given up on. A replay that
 // Valve has already deleted marks the run "expired"; after 3 of those the day is skipped.
@@ -23,6 +28,7 @@
 //   FROM, UNTIL    ISO dates (UTC days). Defaults: the event start, and 3 hours ago
 //   PER_DAY        parsed runs wanted per day, default 150
 //   IN_FLIGHT      parse requests open at once, default 12
+//   MIN_DURATION   shortest run to sample, in seconds, default 2100 (600 samples every real attempt)
 //   MAX_MINUTES    stop after this long (0 = no limit), default 0
 //   WAIT           1 = when the daily budget is spent, wait for it to refill instead of stopping
 //   PARSER         path to replay-dump.jar (default: scripts/replays/parser/target/replay-dump.jar)
@@ -55,7 +61,7 @@ const PARSER = process.env.PARSER ?? path.join(here, 'parser/target/replay-dump.
 const JAVA = process.env.JAVA ?? 'java';
 const PARSER_CP = process.env.PARSER_CLASSPATH;
 
-const MIN_DURATION = 600; // shorter runs are early quits
+const MIN_DURATION = +(process.env.MIN_DURATION ?? 2100);
 const CHECK_EVERY = 10 * 60_000; // look at a requested run this often
 const MAX_CHECKS = 4; // then treat that request as lost
 const RETRY_AFTER = 3 * 3600_000; // ask again once, this much later
@@ -103,12 +109,14 @@ async function addCandidates(d) {
     `select match_id m, duration d, radiant_team h, start_time t from public_matches ` +
       `where match_id >= ${s} and match_id < ${Math.min(b, s + width)} and game_mode = 19 and duration >= ${MIN_DURATION}`,
   );
-  const ok = rows.filter((r) => r.h?.length === 4 && day(r.t * 1000) === d);
+  const ok = rows.filter((r) => r.h?.length === 4 && r.d >= MIN_DURATION && day(r.t * 1000) === d);
   for (let i = ok.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [ok[i], ok[j]] = [ok[j], ok[i]];
   }
   const ins = q('insert or ignore into queue(id, day, duration) select ?, ?, ? where not exists (select 1 from runs where id = ?)');
+  // Candidates sampled with another filter are dropped, unless already requested.
+  q(`delete from queue where status = 'candidate' and requests = 0 and coalesce(duration, 0) < ?`).run(MIN_DURATION);
   let n = 0;
   for (const r of ok.slice(0, POOL)) n += ins.run(r.m, d, r.d, r.m).changes;
   log(`${d}: ${n} new candidates`);
@@ -191,6 +199,7 @@ async function processRun(m) {
       start: m.start_time,
       duration: m.duration,
       win: !!m.radiant_win,
+      sample: { minDuration: MIN_DURATION },
       players: m.players.map((p) => ({
         hero: IDS.heroes[p.hero_id] ?? String(p.hero_id),
         level: p.level,
@@ -253,11 +262,11 @@ async function fillRequests() {
       if (have + active >= PER_DAY) break;
       // Fresh candidates first, then lost requests whose retry time has come.
       const row = q(
-        `select id from queue where status = 'candidate' and day = ? and (requests = 0 or requested_at <= ?) order by requests, random() limit 1`,
-      ).get(d, Date.now() - RETRY_AFTER);
+        `select id from queue where status = 'candidate' and day = ? and coalesce(duration, 0) >= ? and (requests = 0 or requested_at <= ?) order by requests, random() limit 1`,
+      ).get(d, MIN_DURATION, Date.now() - RETRY_AFTER);
       if (!row) {
         // Only refill the pool when the day has no candidates at all (not even retries waiting).
-        if (tried.has(d) || count(`select count(*) from queue where status = 'candidate' and day = ?`, d) > 0) break;
+        if (tried.has(d) || count(`select count(*) from queue where status = 'candidate' and day = ? and coalesce(duration, 0) >= ?`, d, MIN_DURATION) > 0) break;
         tried.add(d);
         if (!(await addCandidates(d))) break;
         continue;
@@ -303,7 +312,9 @@ for (;;) {
   const inFlight = count(`select count(*) from queue where status = 'requested'`);
   const open = openDays();
   const ph = open.map(() => '?').join(',');
-  const waiting = open.length ? count(`select count(*) from queue where status = 'candidate' and day in (${ph})`, ...open) : 0;
+  const waiting = open.length
+    ? count(`select count(*) from queue where status = 'candidate' and coalesce(duration, 0) >= ? and day in (${ph})`, MIN_DURATION, ...open)
+    : 0;
   if (!inFlight && !waiting) break; // every day done, or no candidates left to try
   await sleep(60_000);
 }

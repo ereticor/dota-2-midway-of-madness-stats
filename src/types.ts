@@ -168,10 +168,11 @@ export type Live = {
 };
 export type WL3 = [number, number, number]; // [runs, wins, sum of levels]
 export type Replays = {
-  meta: { updated: string; runs: number; wins: number; days: number; first: string | null; last: string | null; maxRound: number };
+  meta: { updated: string; runs: number; wins: number; open: number; late: number; days: number; first: string | null; last: string | null; maxRound: number };
   difficulty: Record<string, WL3>;
   reached: Record<string, number[]>;
   lastRound: Record<string, number>;
+  finalBoss: Record<string, [number, number]>;
   roundStart: Record<string, [number, number]>;
   lives: Record<string, WL3>;
   deaths: [number, number, string, number, number, number, number, number | null][]; // x, y, hero, killer, time, won, round, difficulty

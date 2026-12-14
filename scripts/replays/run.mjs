@@ -1,54 +1,71 @@
-// Downloads and parses Midway of Madness replays for a date range, then stops.
+// Downloads and parses Midway of Madness replays into the local database (data/local/midway.db).
 //
-// For each day in [FROM, UNTIL) it samples public runs (10+ minutes long) from OpenDota, asks
-// OpenDota to fetch each run's replay key (a parse request), downloads the replay from Valve,
-// runs the Java parser (scripts/replays/parser) on it and stores a compressed summary in
-// data/replays/runs/<day>/<match>.json.gz. The replay file itself is deleted right away.
-// Days that already have PER_DAY runs are skipped, so re-running only fills the gaps.
-// Valve keeps replays for a limited time (about two weeks), so old days cannot be filled later.
+// Runs locally. Each pass of the loop:
+//   1. checks the runs it asked OpenDota about: once a run has a replay URL, it downloads the
+//      replay from Valve, runs the Java parser (scripts/replays/parser) on it and stores the parsed
+//      summary in the database. The replay file is deleted right away.
+//   2. keeps IN_FLIGHT parse requests open, oldest days first (Valve deletes old replays first).
+//      Each day gets up to PER_DAY parsed runs; candidates are sampled from OpenDota's SQL explorer.
 //
-//   cd scripts/replays/parser && mvn -q package && cd ../../..
-//   FROM=2026-12-10 UNTIL=2026-12-14 PER_DAY=40 node scripts/replays/run.mjs
-//   node scripts/replays/aggregate.mjs
+// A parse request is what makes OpenDota fetch the replay key from Valve. Often the key never
+// arrives; such runs are asked for again once after RETRY_AFTER, then given up on. A replay that
+// Valve has already deleted marks the run "expired"; after 3 of those the day is skipped.
+//
+// OpenDota's free tier allows 3,000 calls a day; a parse request costs 10, an explorer query 10,
+// a match lookup 1. The job stops when the day's budget is spent (or waits for the next day with
+// WAIT=1) and when every day in the range has PER_DAY runs. Run it again any time: it picks up
+// where it stopped. Then build the site data with `node scripts/replays/aggregate.mjs`.
+//
+//   mvn -q -f scripts/replays/parser/pom.xml package
+//   node scripts/replays/run.mjs
 //
 // Environment:
-//   FROM, UNTIL    ISO dates (UTC days). Defaults: the 7.42b release, and 3 hours ago
-//   PER_DAY        runs to parse per day, default 40
-//   MAX_REPLAYS    cap for this job, default 150
-//   MAX_MINUTES    stop starting new work after this long, default 300 (GitHub's limit is 360)
-//   BATCH          parse requests in flight at once, default 8
+//   FROM, UNTIL    ISO dates (UTC days). Defaults: the event start, and 3 hours ago
+//   PER_DAY        parsed runs wanted per day, default 150
+//   IN_FLIGHT      parse requests open at once, default 12
+//   MAX_MINUTES    stop after this long (0 = no limit), default 0
+//   WAIT           1 = when the daily budget is spent, wait for it to refill instead of stopping
 //   PARSER         path to replay-dump.jar (default: scripts/replays/parser/target/replay-dump.jar)
 //   JAVA           java executable (default: java)
 //   PARSER_CLASSPATH  run the parser from compiled classes instead of the jar (for development)
-//   OPENDOTA_API_KEY  optional
+//   OPENDOTA_RESERVE  daily calls to leave unused, default 30
 
-import { mkdir, readFile, writeFile, rm, readdir, access } from 'node:fs/promises';
+import { writeFile, rm, access } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { API, get, post, sql, stats, sleep, firstIdAfter } from '../lib/opendota.mjs';
+import { API, get, post, sql, stats, sleep, firstIdAfter, OutOfBudget, canSpend } from '../lib/opendota.mjs';
+import { openDb, kvGet, kvSet, saveRun } from '../lib/db.mjs';
+import { EVENT_START } from '../lib/event.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(here, '../..');
-const DATA = path.join(ROOT, 'data/replays');
-const STATE = path.join(DATA, 'state.json');
-const IDS = JSON.parse(await readFile(path.join(ROOT, 'scripts/live/ids.json'), 'utf8'));
+const IDS = JSON.parse(readFileSync(path.join(here, '../live/ids.json'), 'utf8'));
 
 const day = (d) => new Date(d).toISOString().slice(0, 10);
-const FROM = day(process.env.FROM ?? '2026-12-10');
+const FROM = day(process.env.FROM ?? EVENT_START);
 const UNTIL = process.env.UNTIL ? day(process.env.UNTIL) : day(Date.now() - 3 * 3600_000);
-const PER_DAY = +(process.env.PER_DAY ?? 40);
-const MAX_REPLAYS = +(process.env.MAX_REPLAYS ?? 150);
-const MAX_MINUTES = +(process.env.MAX_MINUTES ?? 300);
-const BATCH = +(process.env.BATCH ?? 8);
+const PER_DAY = +(process.env.PER_DAY ?? 150);
+const IN_FLIGHT = +(process.env.IN_FLIGHT ?? 12);
+const MAX_MINUTES = +(process.env.MAX_MINUTES ?? 0);
+const WAIT = process.env.WAIT === '1';
 const PARSER = process.env.PARSER ?? path.join(here, 'parser/target/replay-dump.jar');
 const JAVA = process.env.JAVA ?? 'java';
 const PARSER_CP = process.env.PARSER_CLASSPATH;
-const MIN_DURATION = 600;
+
+const MIN_DURATION = 600; // shorter runs are early quits
+const CHECK_EVERY = 10 * 60_000; // look at a requested run this often
+const MAX_CHECKS = 4; // then treat that request as lost
+const RETRY_AFTER = 3 * 3600_000; // ask again once, this much later
+const MAX_REQUESTS = 2;
+const EXPIRED_DAY = 3; // expired replays before a day is skipped
+const POOL = 300; // candidates kept per day
+
 const t0 = Date.now();
-const timeUp = () => Date.now() - t0 > MAX_MINUTES * 60_000;
+const timeUp = () => MAX_MINUTES > 0 && Date.now() - t0 > MAX_MINUTES * 60_000;
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 try {
   if (!PARSER_CP) await access(PARSER);
@@ -56,83 +73,73 @@ try {
   console.error(`Parser not found at ${PARSER}. Build it first: mvn -q -f scripts/replays/parser/pom.xml package`);
   process.exit(1);
 }
-await mkdir(DATA, { recursive: true });
-let state;
-try {
-  state = JSON.parse(await readFile(STATE, 'utf8'));
-} catch {
-  state = { bounds: {}, failed: {}, schema: {} };
-}
-const saveState = () => writeFile(STATE, JSON.stringify(state, null, 1));
 
-async function doneIds(d) {
-  try {
-    return new Set((await readdir(path.join(DATA, 'runs', d))).map((f) => +f.split('.')[0]));
-  } catch {
-    return new Set();
-  }
-}
+const db = openDb();
+const q = (s) => db.prepare(s);
+const count = (s, ...a) => Object.values(q(s).get(...a))[0];
 
-// Match-id bounds of a UTC day, found once and cached.
+const days = [];
+for (let t = Date.parse(FROM + 'T00:00:00Z'); day(t) < UNTIL; t += 86400_000) days.push(day(t));
+log(`days ${days[0]} .. ${days.at(-1)}, ${PER_DAY} per day, ${IN_FLIGHT} requests in flight`);
+
+// ---------- candidates ----------
+
+// Match-id bounds of a UTC day, found once and cached (only once the day is over).
 async function bounds(d) {
-  if (state.bounds[d]) return state.bounds[d];
+  const all = kvGet(db, 'bounds', {});
+  if (all[d]) return all[d];
   const start = Date.parse(d + 'T00:00:00Z') / 1000;
   const b = [await firstIdAfter(start), await firstIdAfter(start + 86400)];
-  // Only cache days that are over; a later run of today must see the newer matches.
-  if ((start + 86400) * 1000 < Date.now() - 3 * 3600_000) {
-    state.bounds[d] = b;
-    await saveState();
-  }
+  if ((start + 86400) * 1000 < Date.now() - 3 * 3600_000) kvSet(db, 'bounds', { ...kvGet(db, 'bounds', {}), [d]: b });
   return b;
 }
 
-// A random window of runs from the day, shuffled.
-async function candidates(d, want, skip) {
+// Adds a random sample of the day's runs (10+ minutes) to the queue. One explorer query.
+async function addCandidates(d) {
   const [a, b] = await bounds(d);
   const width = 60_000;
   const s = a + Math.floor(Math.random() * Math.max(1, b - a - width));
   const rows = await sql(
-    `select match_id m, duration d, radiant_win w, radiant_team h, start_time t from public_matches ` +
+    `select match_id m, duration d, radiant_team h, start_time t from public_matches ` +
       `where match_id >= ${s} and match_id < ${Math.min(b, s + width)} and game_mode = 19 and duration >= ${MIN_DURATION}`,
   );
-  const ok = rows.filter((r) => r.h?.length === 4 && !skip.has(r.m) && day(r.t * 1000) === d);
+  const ok = rows.filter((r) => r.h?.length === 4 && day(r.t * 1000) === d);
   for (let i = ok.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [ok[i], ok[j]] = [ok[j], ok[i]];
   }
-  return ok.slice(0, want);
+  const ins = q('insert or ignore into queue(id, day, duration) select ?, ?, ? where not exists (select 1 from runs where id = ?)');
+  let n = 0;
+  for (const r of ok.slice(0, POOL)) n += ins.run(r.m, d, r.d, r.m).changes;
+  log(`${d}: ${n} new candidates`);
+  return n;
 }
 
-// Ask OpenDota for the replay key, then wait until the match has a replay URL.
-async function replayUrl(id) {
-  await post(`${API}/request/${id}`);
-  // OpenDota's parse queue can take a while; check every 30 s for up to 25 minutes.
-  for (let i = 0; i < 50; i++) {
-    await sleep(30_000);
-    const m = await get(`${API}/matches/${id}`).catch(() => null);
-    if (m?.replay_url) return m;
-  }
-  return null;
-}
+// ---------- replays ----------
 
 function decompress(buf) {
-  const magic = buf.subarray(0, 4).toString('hex');
   if (buf.subarray(0, 7).toString() === 'PBDEMS2') return buf;
+  const magic = buf.subarray(0, 4).toString('hex');
   if (magic === '28b52ffd') return zlib.zstdDecompressSync(buf); // Node 22.15+ / 23.8+
   if (buf.subarray(0, 3).toString() === 'BZh') throw new Error('bzip2 replays need the bzip2 tool; not handled');
   throw new Error('unknown replay format ' + magic);
 }
 
+class Expired extends Error {}
+
 async function download(m) {
-  const urls = [m.replay_url, m.replay_url.replace(/replay(\d+)\.[^/]+/, 'replay$1.valve.net')];
-  for (const u of [...new Set(urls)]) {
+  const urls = [...new Set([m.replay_url, m.replay_url.replace(/replay(\d+)\.[^/]+/, 'replay$1.valve.net')])];
+  let gone = 0;
+  for (const u of urls) {
     try {
       const r = await fetch(u, { signal: AbortSignal.timeout(300_000) });
       if (r.ok) return decompress(Buffer.from(await r.arrayBuffer()));
+      if (r.status === 404 || r.status === 403) gone++;
     } catch {
       // try the next host
     }
   }
+  if (gone === urls.length) throw new Expired('replay no longer on Valve servers');
   throw new Error('replay download failed');
 }
 
@@ -156,70 +163,150 @@ function parse(file) {
   });
 }
 
-// Event schema is the same in every replay: keep it once in state.json, not in every run file.
+// The event schema is the same in every replay: keep it once in the database.
 function stripSchema(dump) {
-  for (const [cls, fields] of Object.entries(dump.schema ?? {})) state.schema[cls] ??= fields;
+  const schema = kvGet(db, 'schema', {});
+  let changed = false;
+  for (const [cls, fields] of Object.entries(dump.schema ?? {}))
+    if (!schema[cls]) {
+      schema[cls] = fields;
+      changed = true;
+    }
+  if (changed) kvSet(db, 'schema', schema);
   delete dump.schema;
   delete dump.classes; // entity class counts: only useful while exploring
   return dump;
 }
 
-async function processRun(d, row) {
-  const m = await replayUrl(row.m);
-  if (!m) throw new Error('no replay url');
+const SLOTS = ['item_0', 'item_1', 'item_2', 'item_3', 'item_4', 'item_5', 'backpack_0', 'backpack_1', 'backpack_2', 'item_neutral', 'item_neutral2'];
+
+async function processRun(m) {
   const dem = await download(m);
-  const file = path.join(tmpdir(), `${row.m}.dem`);
+  const file = path.join(tmpdir(), `${m.match_id}.dem`);
   await writeFile(file, dem);
   try {
     const dump = stripSchema(await parse(file));
     const rec = {
-      id: row.m,
+      id: m.match_id,
       start: m.start_time,
       duration: m.duration,
       win: !!m.radiant_win,
-      players: m.players.map((p) => ({ hero: IDS.heroes[p.hero_id] ?? String(p.hero_id), level: p.level, deaths: p.deaths, nw: p.net_worth })),
+      players: m.players.map((p) => ({
+        hero: IDS.heroes[p.hero_id] ?? String(p.hero_id),
+        level: p.level,
+        deaths: p.deaths,
+        nw: p.net_worth,
+        items: SLOTS.map((s) => p[s]).filter(Boolean), // final item ids, to map ids to item names
+      })),
       dump,
     };
-    const dir = path.join(DATA, 'runs', d);
-    await mkdir(dir, { recursive: true });
-    await writeFile(path.join(dir, `${row.m}.json.gz`), zlib.gzipSync(JSON.stringify(rec)));
+    saveRun(db, day(m.start_time * 1000), rec);
   } finally {
     await rm(file, { force: true });
   }
 }
 
-// ---------- main ----------
+// ---------- the loop ----------
 
-const days = [];
-for (let t = Date.parse(FROM + 'T00:00:00Z'); day(t) < UNTIL; t += 86400_000) days.push(day(t));
-console.log(`days ${days[0]} .. ${days.at(-1)}, ${PER_DAY} per day, cap ${MAX_REPLAYS}`);
+const expiredDays = () => new Set(q(`select day from queue where status = 'expired' group by day having count(*) >= ${EXPIRED_DAY}`).all().map((r) => r.day));
+let parsedNow = 0;
 
-let parsed = 0;
-for (const d of days) {
-  if (timeUp() || parsed >= MAX_REPLAYS) break;
-  const have = await doneIds(d);
-  const failed = new Set(state.failed[d] ?? []);
-  let need = PER_DAY - have.size;
-  let rounds = 0;
-  while (need > 0 && parsed < MAX_REPLAYS && !timeUp() && rounds++ < 10) {
-    const batch = await candidates(d, Math.min(need, BATCH), new Set([...have, ...failed]));
-    if (!batch.length) break;
-    const results = await Promise.allSettled(batch.map((row) => processRun(d, row)));
-    results.forEach((r, i) => {
-      const id = batch[i].m;
-      if (r.status === 'fulfilled') {
-        have.add(id);
-        parsed++;
-        need--;
-      } else {
-        failed.add(id);
-        console.warn(`  ${id}: ${r.reason?.message ?? r.reason}`);
-      }
+async function checkRequested() {
+  const due = q(`select * from queue where status = 'requested' and coalesce(checked_at, requested_at) <= ? order by requested_at`).all(Date.now() - CHECK_EVERY);
+  for (const row of due) {
+    const m = await get(`${API}/matches/${row.id}`).catch((e) => {
+      if (e instanceof OutOfBudget) throw e;
+      return null;
     });
-    state.failed[d] = [...failed].slice(-500);
-    await saveState();
-    console.log(`${d}: ${have.size}/${PER_DAY} (${parsed} this job, ${stats.calls} API calls, ${Math.round((Date.now() - t0) / 60000)} min)`);
+    if (m?.replay_url) {
+      try {
+        await processRun(m);
+        parsedNow++;
+        log(`${row.day}: parsed ${row.id} (${count('select count(*) from runs where day = ?', row.day)} that day)`);
+      } catch (e) {
+        const status = e instanceof Expired ? 'expired' : 'failed';
+        q('update queue set status = ?, error = ?, checked_at = ? where id = ?').run(status, String(e.message).slice(0, 300), Date.now(), row.id);
+        log(`${row.day}: ${row.id} ${status}: ${e.message.slice(0, 120)}`);
+      }
+      continue;
+    }
+    const checks = row.checks + 1;
+    if (checks < MAX_CHECKS) q('update queue set checks = ?, checked_at = ? where id = ?').run(checks, Date.now(), row.id);
+    else if (row.requests < MAX_REQUESTS) q(`update queue set status = 'candidate', checks = ?, checked_at = ? where id = ?`).run(checks, Date.now(), row.id);
+    else q(`update queue set status = 'failed', error = 'no replay key from OpenDota', checked_at = ? where id = ?`).run(Date.now(), row.id);
   }
 }
-await saveState();
-console.log(`done: ${parsed} replays parsed in ${Math.round((Date.now() - t0) / 60000)} min`);
+
+// Days that still need runs, oldest first.
+function openDays() {
+  const skip = expiredDays();
+  return days.filter((d) => !skip.has(d) && count('select count(*) from runs where day = ?', d) < PER_DAY);
+}
+
+async function fillRequests() {
+  const tried = new Set(); // days whose candidate pool was refilled in this pass
+  for (const d of openDays()) {
+    for (;;) {
+      if (count(`select count(*) from queue where status = 'requested'`) >= IN_FLIGHT) return;
+      const have = count('select count(*) from runs where day = ?', d);
+      const active = count(`select count(*) from queue where status = 'requested' and day = ?`, d);
+      if (have + active >= PER_DAY) break;
+      // Fresh candidates first, then lost requests whose retry time has come.
+      const row = q(
+        `select id from queue where status = 'candidate' and day = ? and (requests = 0 or requested_at <= ?) order by requests, random() limit 1`,
+      ).get(d, Date.now() - RETRY_AFTER);
+      if (!row) {
+        // Only refill the pool when the day has no candidates at all (not even retries waiting).
+        if (tried.has(d) || count(`select count(*) from queue where status = 'candidate' and day = ?`, d) > 0) break;
+        tried.add(d);
+        if (!(await addCandidates(d))) break;
+        continue;
+      }
+      if (!canSpend(10)) throw new OutOfBudget();
+      const r = await post(`${API}/request/${row.id}`);
+      if (r) q(`update queue set status = 'requested', requests = requests + 1, checks = 0, requested_at = ?, checked_at = null where id = ?`).run(Date.now(), row.id);
+      // Refused (OpenDota does not know the match yet, or a network error): try again later, twice at most.
+      else
+        q(
+          `update queue set requests = requests + 1, requested_at = ?, status = case when requests + 1 >= ${MAX_REQUESTS} then 'failed' else 'candidate' end, error = 'parse request refused' where id = ?`,
+        ).run(Date.now(), row.id);
+    }
+  }
+}
+
+// When the daily budget is spent: check every 30 minutes until it refills.
+async function waitForBudget() {
+  for (;;) {
+    await sleep(30 * 60_000);
+    try {
+      await get(`${API}/health`);
+    } catch {
+      // still out
+    }
+    if (canSpend(100)) return;
+    log(`waiting for budget (${stats.left} left)`);
+  }
+}
+
+for (;;) {
+  if (timeUp()) break;
+  try {
+    await checkRequested();
+    await fillRequests();
+  } catch (e) {
+    if (!(e instanceof OutOfBudget)) throw e;
+    log(e.message);
+    if (!WAIT) break;
+    await waitForBudget();
+    continue;
+  }
+  const inFlight = count(`select count(*) from queue where status = 'requested'`);
+  const open = openDays();
+  const ph = open.map(() => '?').join(',');
+  const waiting = open.length ? count(`select count(*) from queue where status = 'candidate' and day in (${ph})`, ...open) : 0;
+  if (!inFlight && !waiting) break; // every day done, or no candidates left to try
+  await sleep(60_000);
+}
+
+const total = count('select count(*) from runs');
+log(`done: ${parsedNow} parsed now, ${total} in the database; ${stats.calls} OpenDota calls used, ${stats.left ?? '?'} left today`);

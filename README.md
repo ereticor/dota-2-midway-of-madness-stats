@@ -47,9 +47,7 @@ npm run build    # static site in dist/ (relative paths, so it can be hosted any
 
 ## Deploy
 
-Every push to `main` builds the site and deploys it to GitHub Pages, using `.github/workflows/deploy.yml`.
-The same workflow also runs every day at 05:17 UTC: it refreshes the live stats, commits `public/data/live.json` and redeploys. You can also start it by hand from the Actions tab.
-An `OPENDOTA_API_KEY` repository secret is optional; without it the job stays inside OpenDota's free limits.
+Every push to `main` builds the site and deploys it to GitHub Pages, using `.github/workflows/deploy.yml`. The workflow only builds: the data in `public/data` is collected locally (see [Collecting data](#collecting-data)) and pushed.
 Turn Pages on once under **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 The site is then at https://ereticor.github.io/dota-2-midway-of-madness-stats/.
 
@@ -84,34 +82,38 @@ Known limitations:
 
 `scripts/live/update.mjs` reads real runs from [OpenDota](https://www.opendota.com):
 
-- **Win rates and teams:** Midway runs are in OpenDota's public match list as game mode 19 (event), with the four heroes on Radiant. The script reads every run since the 7.42b release (10 December 2026) through the SQL explorer and adds up hero, duo, trio, daily and run-length win rates. Runs under 10 minutes count as early quits and are left out.
+- **Win rates and teams:** Midway runs are in OpenDota's public match list as game mode 19 (event), with the four heroes on Radiant. The script reads every run since the event started (3 December 2026) through the SQL explorer and adds up hero, duo, trio, daily and run-length win rates. Runs under 10 minutes count as early quits and are left out.
 - **Final items:** a random sample of runs is fetched from `/matches/{id}` each day. Item ids are decoded with `scripts/live/ids.json` (from the game files). Item win rates only use runs that reached 30 minutes, so late items do not look better just for being late.
-- **Parsed replays:** a few runs a day are sent to OpenDota's replay parser. Those give purchase times and what killed each hero.
-- **Incremental:** `public/data/live.json` keeps the totals plus a cursor (the last match id read), so each run only reads new matches. Run it with `node scripts/live/update.mjs` (Node 22+). Budget settings are at the top of the script.
+- **Incremental:** `public/data/live.json` keeps the totals plus a cursor (the last match id read), so each run only reads new matches. Moving `SINCE` earlier adds the missing days. Run it with `node scripts/live/update.mjs` (Node 22+). Budget settings are at the top of the script.
 
-Limits: the public data has no difficulty, souvenirs, augments, shop rolls, NPC choices or round reached. TheWonderCow's numbers come from his own replay parsing and are split by difficulty, so the live and video win rates are not directly comparable. Four new antiques (Apex, Arcanist's Armor, Vermillion Robe, Vindicator's Axe) are newer than the item id table and are counted as unknown ids for now.
+Limits: the public data has no difficulty, souvenirs, augments, shop rolls, NPC choices or round reached. TheWonderCow's numbers come from his own replay parsing and are split by difficulty, so the live and video win rates are not directly comparable. The four antiques newer than the game-file id table were matched to their ids from parsed replays: 13452 Arcanist's Armor, 13454 Vindicator's Axe and 13456 Vermillion Robe (final items in the replay against OpenDota's item ids), and 13450 Apex (one OpenDota purchase log and the id order).
 
 ### Parsed replays
 
-`scripts/replays` downloads real replays and reads what the public match data leaves out: souvenirs, death positions, purchases, kills of event bosses, modifiers and game events. It is a job you start for a date range. It stops when the range is done, so it is not always running.
+`scripts/replays` downloads real replays and reads what the public match data leaves out: difficulty, round reached, lives bought, souvenirs and their levels, augments and their tiers, death positions and killers, purchases and kills of event bosses.
 
-1. For each day, it samples public runs that lasted 10+ minutes.
-2. It asks OpenDota for each run's replay key (a parse request), then downloads the replay from Valve.
+1. It samples public runs that lasted 10+ minutes, oldest days first (Valve deletes replays after about two weeks).
+2. It asks OpenDota for each run's replay key (a parse request), then downloads the replay from Valve. Often the key never arrives; such runs are asked for again once, three hours later.
 3. `scripts/replays/parser` (Java, using [clarity](https://github.com/skadistats/clarity)) dumps each replay to JSON. The replay itself is deleted.
-4. Summaries are saved as `data/replays/runs/<day>/<match>.json.gz`, and `scripts/replays/aggregate.mjs` builds `public/data/replays.json` from them.
+4. The parsed summary (about 6 KB) goes into a local SQLite database, `data/local/midway.db`, which is not committed. `scripts/replays/aggregate.mjs` builds `public/data/replays.json` from it.
 
-Days that already have enough runs are skipped, so running it again only fills the gaps. Valve keeps replays for about two weeks, so older days cannot be filled in later.
+Difficulties 1-3 end after round 14 and 4-5 after round 15: every won run in the data ends there.
 
-**On GitHub Actions:** Actions → **Parse replays** → Run workflow. Enter the first day, the day to stop before, runs per day and a cap. Actions minutes are free for public repositories; private repositories get 2,000 free minutes a month. A run of 150 replays takes roughly one to two hours. When it is done, the job commits the results and starts the Pages deploy.
+## Collecting data
 
-**Locally** (JDK 21, Maven and Node 22.15+ needed):
+Everything runs locally and only the built statistics (`public/data/live.json`, `public/data/replays.json`) go to GitHub. Needs Node 22.15+, plus JDK 21 and Maven for the replay parser.
 
 ```bash
 mvn -q -f scripts/replays/parser/pom.xml package
-FROM=2026-12-10 UNTIL=2026-12-14 PER_DAY=40 node scripts/replays/run.mjs
-node scripts/replays/aggregate.mjs
+npm run collect            # live stats, then replays with the rest of the day's budget; repeats daily
+ONCE=1 npm run collect     # one round only
+PUSH=1 npm run collect     # also commit public/data and push after each round
 ```
 
-Settings are listed at the top of `scripts/replays/run.mjs`. The event's data layout is undocumented, so the parser also records which event entity classes, game events and game-state fields exist. The page lists them under “Raw event data”, which shows what can be added to the analysis next, such as difficulty, round reached and augments.
+The steps can be run alone: `node scripts/live/update.mjs`, `node scripts/replays/run.mjs`, `node scripts/replays/aggregate.mjs`. Settings are listed at the top of each script.
+
+**OpenDota's free tier** allows 3,000 calls a day and 60 a minute. An explorer query or a parse request costs 10 calls, a match lookup 1. The scripts read the calls left from OpenDota's response headers and stop cleanly before the limit. A day of live stats costs about 400 calls; the rest goes to replays, at about 15-25 calls per parsed replay, so roughly 100 replays a day.
+
+The event's data layout is undocumented, so the parser also records which event entity classes, game events and game-state fields exist. The page lists them under “Raw event data”.
 
 All data and analysis belong to [TheWonderCow](https://www.youtube.com/@thewondercow) (written version on Patreon). Dota 2 icons © Valve. This is a fan-made, non-commercial viewer.

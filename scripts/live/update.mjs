@@ -2,33 +2,38 @@
 //
 // Midway runs show up in OpenDota as game_mode 19 (event) with the four heroes on Radiant.
 // The script is incremental: live.json keeps the aggregates plus a cursor (the last match id
-// read), so each run only reads the new matches. Run it with Node 22+:
+// read), so each run only reads the new matches. All counts are sums, so when SINCE is moved
+// earlier than the date live.json starts at, the missing days are read and added (a backfill,
+// with its own cursor) before new matches. Run it with Node 22+:
 //
-//   node scripts/live/update.mjs                 # default budget
-//   ITEM_SAMPLE=300 PARSE_REQUESTS=20 node scripts/live/update.mjs
+//   node scripts/live/update.mjs
+//   ITEM_SAMPLE=100 node scripts/live/update.mjs
 //
 // Environment:
-//   OPENDOTA_API_KEY  optional; raises OpenDota's rate limit (sent as ?api_key=)
-//   SINCE             ISO date to start from on the first run (default: the 7.42b release)
-//   ITEM_SAMPLE       how many new runs to fetch match details for (final items), default 600
-//   PARSE_REQUESTS    how many runs to ask OpenDota to parse (for purchase times, deaths), default 30
+//   SINCE             ISO date the stats start at (default: the event start)
+//   ITEM_SAMPLE       how many new runs to fetch match details for (final items), default 300
+//   PARSE_REQUESTS    how many runs to ask OpenDota to parse (purchase times, deaths), default 0;
+//                     each costs 10 calls, and scripts/replays gets this data more reliably
 //   MAX_CHUNKS        cap on explorer queries per run, default 60
+//   OPENDOTA_RESERVE  daily calls to leave unused, default 30
 //
-// Request budget: OpenDota's free tier allows 60 calls a minute and 50,000 a month. The defaults
-// use about 700 calls a day.
+// Request budget: OpenDota's free tier allows 3,000 calls a day; an explorer query costs 10, a
+// match lookup 1. A day of new runs is about 6 explorer queries, so a daily run with the defaults
+// uses about 400 calls. When the budget runs out the script saves and stops; run it again later.
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { API, get, post, sql, stats, firstIdAfter } from '../lib/opendota.mjs';
+import { API, get, post, sql, stats, firstIdAfter, OutOfBudget } from '../lib/opendota.mjs';
+import { EVENT_START } from '../lib/event.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, '../../public/data/live.json');
 const IDS = JSON.parse(await readFile(path.join(here, 'ids.json'), 'utf8'));
 
-const SINCE = process.env.SINCE ?? '2026-12-10T00:00:00Z';
-const ITEM_SAMPLE = +(process.env.ITEM_SAMPLE ?? 600);
-const PARSE_REQUESTS = +(process.env.PARSE_REQUESTS ?? 30);
+const SINCE = process.env.SINCE ?? EVENT_START;
+const ITEM_SAMPLE = +(process.env.ITEM_SAMPLE ?? 300);
+const PARSE_REQUESTS = +(process.env.PARSE_REQUESTS ?? 0);
 const MAX_CHUNKS = +(process.env.MAX_CHUNKS ?? 60);
 const CHUNK = 500_000; // match ids per explorer query (~300k rows, ~25 MB)
 const MIN_DURATION = 600; // runs shorter than 10 minutes are early quits, not real attempts
@@ -75,23 +80,22 @@ const add = (obj, k, w) => {
 
 // ---------- 1. hero / team win rates from the SQL explorer ----------
 
-async function readRuns() {
-  // Stop ~2.5 hours behind the newest match: runs that started later may still be in progress,
-  // and public_matches only lists a run once it has ended.
-  const latest = (await get(`${API}/publicMatches`))[0].match_id - 400_000;
-  let from = live.meta.cursor ?? (await firstIdAfter(Date.parse(SINCE) / 1000));
-  const sampleIds = [];
-  const lateIds = [];
-  let chunks = 0;
-  while (from < latest && chunks < MAX_CHUNKS) {
-    const to = Math.min(from + CHUNK, latest);
+const sampleIds = [];
+const lateIds = [];
+let chunks = 0;
+
+// Reads runs with ids in (from, end] that started in [tFrom, tTo), one explorer query per CHUNK
+// ids. setCursor saves the progress after every chunk.
+async function readRange(from, end, tFrom, tTo, setCursor) {
+  while (from < end && chunks < MAX_CHUNKS) {
+    const to = Math.min(from + CHUNK, end);
     const rows = await sql(
       `select match_id m, radiant_win w, duration d, start_time t, avg_rank_tier r, radiant_team h ` +
         `from public_matches where match_id > ${from} and match_id <= ${to} and game_mode = 19`,
     );
     chunks++;
     for (const row of rows) {
-      if (!row.h || row.h.length !== 4 || row.t * 1000 < Date.parse(SINCE)) continue;
+      if (!row.h || row.h.length !== 4 || row.t * 1000 < tFrom || row.t * 1000 >= tTo) continue;
       const keys = row.h.map(hk);
       if (keys.some((k) => !k)) continue;
       if (row.d < MIN_DURATION) {
@@ -103,12 +107,36 @@ async function readRuns() {
       if (sampleIds.length < 50_000) sampleIds.push(row.m);
       if (row.d >= LATE && lateIds.length < 50_000) lateIds.push(row.m);
     }
-    live.meta.cursor = to;
+    setCursor(to);
     from = to;
     await save();
-    console.log(`explorer ${chunks}: ${rows.length} rows, cursor ${live.meta.cursor}`);
+    console.log(`explorer ${chunks}: ${rows.length} rows, cursor ${to}`);
   }
-  return { sampleIds, lateIds };
+  return from >= end;
+}
+
+async function readRuns() {
+  // Backfill: SINCE is earlier than the data starts. Read [SINCE, old start) first.
+  if (live.meta.since && Date.parse(SINCE) < Date.parse(live.meta.since)) {
+    const b = (live.meta.backfill ??= {
+      since: SINCE,
+      until: live.meta.since,
+      cursor: await firstIdAfter(Date.parse(SINCE) / 1000),
+      // Runs are filtered by start time, so reading a little past the old start is safe.
+      end: (await firstIdAfter(Date.parse(live.meta.since) / 1000)) + 400_000,
+    });
+    const done = await readRange(b.cursor, b.end, Date.parse(b.since), Date.parse(b.until), (c) => (b.cursor = c));
+    if (!done) return;
+    live.meta.since = b.since;
+    delete live.meta.backfill;
+    await save();
+    console.log(`backfill done: stats now start at ${live.meta.since}`);
+  }
+  // Stop ~2.5 hours behind the newest match: runs that started later may still be in progress,
+  // and public_matches only lists a run once it has ended.
+  const latest = (await get(`${API}/publicMatches`))[0].match_id - 400_000;
+  const from = live.meta.cursor ?? (await firstIdAfter(Date.parse(SINCE) / 1000));
+  await readRange(from, latest, Date.parse(live.meta.since ?? SINCE), Infinity, (c) => (live.meta.cursor = c));
 }
 
 function blankHero() {
@@ -230,44 +258,55 @@ function learnIds(p) {
 // ---------- run ----------
 
 const t0 = Date.now();
-const { sampleIds, lateIds } = await readRuns();
-console.log(`runs total ${live.totals.n}, new sample pool ${sampleIds.length}`);
-
-const sample = pick(sampleIds, ITEM_SAMPLE);
-let i = 0;
-for (const id of sample) {
-  try {
-    const m = await get(`${API}/matches/${id}`);
-    ingestItems(m);
-  } catch (e) {
-    console.warn('match', id, e.message);
-  }
-  if (++i % 100 === 0) {
-    console.log(`items ${i}/${sample.length}`);
-    await save();
-  }
+try {
+  await main();
+} catch (e) {
+  if (!(e instanceof OutOfBudget)) throw e;
+  console.log(e.message + '; saved, run again later');
 }
-
-// Collect runs we asked OpenDota to parse last time, then queue new ones (late runs only).
-const P = live.parsed;
-const still = [];
-for (const id of P.pending) {
-  try {
-    const m = await get(`${API}/matches/${id}`);
-    if (m?.od_data?.has_parsed) {
-      ingestParsed(m);
-      P.done.push(id);
-    } else if (Date.now() / 1000 - m.start_time < 3 * 86400) still.push(id);
-  } catch (e) {
-    console.warn('parsed', id, e.message);
-  }
-}
-P.pending = still;
-P.done = P.done.slice(-5000);
-for (const id of pick(lateIds, PARSE_REQUESTS)) {
-  const r = await post(`${API}/request/${id}`);
-  if (r) P.pending.push(id);
-}
-
 await save();
-console.log(`done: ${live.totals.n} runs, ${live.items.runs} with items, ${P.runs} parsed; ${stats.calls} calls in ${Math.round((Date.now() - t0) / 1000)} s`);
+console.log(`done: ${live.totals.n} runs, ${live.items.runs} with items, ${live.parsed.runs} parsed; ${stats.calls} calls in ${Math.round((Date.now() - t0) / 1000)} s, ${stats.left ?? '?'} left today`);
+
+async function main() {
+  await readRuns();
+  console.log(`runs total ${live.totals.n}, new sample pool ${sampleIds.length}`);
+
+  const sample = pick(sampleIds, ITEM_SAMPLE);
+  let i = 0;
+  for (const id of sample) {
+    try {
+      const m = await get(`${API}/matches/${id}`);
+      ingestItems(m);
+    } catch (e) {
+      if (e instanceof OutOfBudget) throw e;
+      console.warn('match', id, e.message);
+    }
+    if (++i % 100 === 0) {
+      console.log(`items ${i}/${sample.length}`);
+      await save();
+    }
+  }
+
+  // Collect runs we asked OpenDota to parse last time, then queue new ones (late runs only).
+  const P = live.parsed;
+  const still = [];
+  for (const id of P.pending) {
+    try {
+      const m = await get(`${API}/matches/${id}`);
+      if (!m) continue;
+      if (m.od_data?.has_parsed) {
+        ingestParsed(m);
+        P.done.push(id);
+      } else if (Date.now() / 1000 - m.start_time < 3 * 86400) still.push(id);
+    } catch (e) {
+      if (e instanceof OutOfBudget) throw e;
+      console.warn('parsed', id, e.message);
+    }
+  }
+  P.pending = still;
+  P.done = P.done.slice(-5000);
+  for (const id of pick(lateIds, PARSE_REQUESTS)) {
+    const r = await post(`${API}/request/${id}`);
+    if (r) P.pending.push(id);
+  }
+}

@@ -194,7 +194,7 @@ export function ReplaysPage() {
     return (
       <div>
         <h1>Replays</h1>
-        <p className="notice">No parsed replays yet. Run the “Parse replays” workflow (see the README).</p>
+        <p className="notice">No parsed replays yet. Run the local collector (see the README).</p>
       </div>
     );
   const m = replays.meta;
@@ -258,6 +258,7 @@ export function ReplaysPage() {
             <thead>
               <tr>
                 <th>Difficulty</th>
+                <th>Rounds</th>
                 <th>Runs</th>
                 <th>Win rate</th>
               </tr>
@@ -268,6 +269,7 @@ export function ReplaysPage() {
                 return (
                   <tr key={d}>
                     <td>{d}</td>
+                    <td className="muted">{replays.lastRound?.[d] ?? '?'}</td>
                     <td className="muted">{n}</td>
                     <td>{f1(pct(w, n))}%</td>
                   </tr>
@@ -275,7 +277,10 @@ export function ReplaysPage() {
               })}
             </tbody>
           </table>
-          <p className="muted small">The difficulty number as the game stores it.</p>
+          <p className="muted small">
+            The difficulty number as the game stores it. Rounds is the last round of a run: every won run on difficulty 1-3 ends after
+            round 14, on 4-5 after round 15.
+          </p>
         </section>
 
         <section className="card">
@@ -327,6 +332,8 @@ export function ReplaysPage() {
                       <td>{f1(pct(all[r] ?? 0, all[0] ?? 0))}%</td>
                       {diffs.map((d) => {
                         const a = replays.reached[d] ?? [];
+                        const last = replays.lastRound?.[d];
+                        if (last !== undefined && r > last) return <td key={d} className="muted">-</td>;
                         return <td key={d}>{f1(pct(a[r] ?? 0, a[0] ?? 0))}%</td>;
                       })}
                       <td className="muted">{deathsIn(r)}</td>
@@ -342,7 +349,8 @@ export function ReplaysPage() {
             </table>
           </div>
           <p className="muted small">
-            Round numbers are the game's own counter (0 is the starting room). The share of runs that got to each round, overall and per
+            Round numbers are the game's own counter (0 is the starting room). Difficulties 1-3 have no round 15, so the “all” column
+            drops there. The share of runs that got to each round, overall and per
             difficulty, like the video's “chance of success” charts.
           </p>
         </section>

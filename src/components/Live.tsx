@@ -508,20 +508,17 @@ export function LivePage() {
           <ul className="small">
             <li>
               Midway of Madness runs appear in OpenDota's public match list as game mode 19 (event), with the four heroes on Radiant. Each entry has
-              the heroes, the result, the length and the start time. A daily job reads every run since the patch {game.meta.patch} release and adds
-              them up.
+              the heroes, the result, the length and the start time. The collector reads every run since the event started (3 December) and adds them
+              up.
             </li>
             <li>
               Final items come from match details (one request per run), so they use a random sample. Antiques are decoded from the game files' item
               ids.
             </li>
             <li>
-              Purchase times and what killed each hero come from replays that OpenDota parses on request. The job requests a few per day.
-            </li>
-            <li>
-              Not in any public data: the difficulty, souvenirs, augments, shop rolls, NPC choices and which round a run ended in. TheWonderCow's
-              video numbers come from his own replay parsing, so they are split by difficulty and these are not. A different mix of difficulties,
-              as well as the patch, can explain why live win rates differ from the video's.
+              Not in the public match list: the difficulty, souvenirs, augments, shop rolls, NPC choices and which round a run ended in. Those come
+              from replays parsed by this site (see the Replays page), a much smaller sample. TheWonderCow's video numbers are split by difficulty
+              and these are not, so a different mix of difficulties, as well as the patch, can explain why live win rates differ from the video's.
             </li>
           </ul>
         </section>

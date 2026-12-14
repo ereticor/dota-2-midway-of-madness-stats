@@ -1,22 +1,14 @@
 name: Deploy to GitHub Pages
 
-# Push to main: build and deploy.
-# Daily schedule (and manual runs): first pull new runs from OpenDota into public/data/live.json,
-# commit it, then build and deploy.
+# Build the site and deploy it on every push to main. The data in public/data is collected locally
+# (scripts/collect.mjs) and pushed; this workflow only builds.
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '17 5 * * *'
   workflow_dispatch:
-    inputs:
-      update_live:
-        description: Refresh live stats from OpenDota before building
-        type: boolean
-        default: true
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -27,30 +19,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
-      - name: Update live stats
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.update_live)
-        env:
-          OPENDOTA_API_KEY: ${{ secrets.OPENDOTA_API_KEY }}
-        run: |
-          node scripts/live/update.mjs
-          if ! git diff --quiet public/data/live.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add public/data/live.json
-            git commit -m "Update live stats"
-            git push
-          fi
-
       - run: npm ci
       - run: npm run build
       - uses: actions/configure-pages@v5

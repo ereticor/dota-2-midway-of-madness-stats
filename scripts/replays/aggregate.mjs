@@ -1,4 +1,4 @@
-// Builds public/data/replays.json from the parsed replay summaries in data/replays/runs.
+// Builds public/data/replays.json from the parsed runs in the local database (data/local/midway.db).
 //
 //   node scripts/replays/aggregate.mjs
 //
@@ -10,16 +10,13 @@
 // - augments: items named item_dark_carnival_affix_<hero>_<ability>_<stat>, tier in m_iLevel
 // - hero deaths with position and killer, purchases, kills of event units (combat log)
 
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import zlib from 'node:zlib';
+import { openDb, kvGet, unpackRec } from '../lib/db.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(here, '../..');
-const RUNS = path.join(ROOT, 'data/replays/runs');
-const OUT = path.join(ROOT, 'public/data/replays.json');
-const STATE = path.join(ROOT, 'data/replays/state.json');
+const OUT = path.join(here, '../../public/data/replays.json');
 
 const hero = (n) => (n ?? '').replace(/^npc_dota_hero_/, '');
 const unit = (n) => (n ?? 'unknown').replace(/^npc_dota_/, '');
@@ -32,24 +29,15 @@ const add = (obj, k, w, extra = 0) => {
   v[2] += extra;
 };
 
-const runs = [];
-let dirs = [];
-try {
-  dirs = (await readdir(RUNS)).sort();
-} catch {
-  // no runs yet
-}
-for (const d of dirs) {
-  for (const f of await readdir(path.join(RUNS, d))) {
-    if (!f.endsWith('.json.gz')) continue;
-    runs.push(JSON.parse(zlib.gunzipSync(await readFile(path.join(RUNS, d, f))).toString('utf8')));
-  }
-}
+const db = openDb();
+const runs = db.prepare('select rec from runs order by day, id').all().map((r) => unpackRec(r.rec));
+const dirs = db.prepare('select distinct day from runs order by day').all().map((r) => r.day);
 
 const out = {
   meta: { updated: new Date().toISOString(), runs: runs.length, wins: 0, days: dirs.length, first: dirs[0] ?? null, last: dirs.at(-1) ?? null, maxRound: 0 },
   difficulty: {}, // difficulty -> [runs, wins]
   reached: {}, // difficulty ("all" too) -> [runs that reached round 0, 1, 2, ...]
+  lastRound: {}, // difficulty -> the run's last round (highest round any won run ended on)
   roundStart: {}, // round -> [count, sum of start times]
   lives: {}, // lives bought in the run -> [runs, wins]
   deaths: [], // [x, y, hero, killer index, game time, won, round, difficulty]
@@ -94,6 +82,8 @@ for (const r of runs) {
   out.meta.maxRound = Math.max(out.meta.maxRound, maxRound);
   const dk = diff === null ? '?' : String(diff);
   add(out.difficulty, dk, w);
+  // Difficulties 1-3 end after round 14, 4-5 after round 15; won runs show where the end is.
+  if (w) out.lastRound[dk] = Math.max(out.lastRound[dk] ?? 0, maxRound);
   for (const key of ['all', dk]) {
     const arr = (out.reached[key] ??= []);
     for (let i = 0; i <= maxRound; i++) arr[i] = (arr[i] ?? 0) + 1;
@@ -175,11 +165,7 @@ for (const r of runs) {
   }
 }
 
-try {
-  out.discovery.eventClasses = Object.keys(JSON.parse(await readFile(STATE, 'utf8')).schema ?? {});
-} catch {
-  // no state yet
-}
+out.discovery.eventClasses = Object.keys(kvGet(db, 'schema', {}));
 
 await writeFile(OUT, JSON.stringify(out));
 console.log(

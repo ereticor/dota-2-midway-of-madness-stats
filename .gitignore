@@ -26,3 +26,6 @@ dist-ssr
 # Replay parser build output
 scripts/replays/parser/target
 *.dem
+
+# Local database of parsed replays (scripts/lib/db.mjs)
+data/local

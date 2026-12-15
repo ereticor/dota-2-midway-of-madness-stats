@@ -3,6 +3,7 @@ import { asset, useData } from '../data';
 import type { GameHero } from '../types';
 import { ItemIcon, Recipe, SouvenirName, useItemModal, useSouvenirModal } from './Icons';
 import { HeroLive } from './Live';
+import { HeroDataOverview } from './HeroData';
 
 /** Antiques a hero can build: current game data, marked against what the video's sheet showed. */
 export function HeroAntiques({ heroKey, open }: { heroKey: string; open: (k: string) => void }) {
@@ -138,8 +139,13 @@ export function PoolView({ gh }: { gh: GameHero }) {
 }
 
 /** Page for a hero the video does not cover: only the current game data. */
+const GAME_TABS = ['Overview', 'Live stats', 'Antiques', 'Current pool'] as const;
+
 export function GameHeroPage({ gh }: { gh: GameHero }) {
   const { game } = useData();
+  const [tab, setTab] = useState<(typeof GAME_TABS)[number]>('Overview');
+  const { open, modal } = useItemModal();
+  const { openSouvenir, souvenirModal } = useSouvenirModal();
   return (
     <div className="hero-page">
       <header className="hero-head">
@@ -157,14 +163,19 @@ export function GameHeroPage({ gh }: { gh: GameHero }) {
           <span>{gh.starter ? 'starter hero' : gh.unlockCost ? 'Cogs to unlock' : 'free'}</span>
         </div>
       </header>
-      <p className="notice">
-        Not covered by the video. The live stats below come from public runs on OpenDota; the pool comes from patch {game.meta.patch} game
-        data.
-      </p>
-      <h2>Live stats</h2>
-      <HeroLive heroKey={gh.key} />
-      <h2>Current pool</h2>
-      <PoolView gh={gh} />
+      <nav className="tabs">
+        {GAME_TABS.map((t) => (
+          <button key={t} className={t === tab ? 'active' : ''} onClick={() => setTab(t)}>
+            {t === 'Current pool' ? `Current pool (${game.meta.patch})` : t}
+          </button>
+        ))}
+      </nav>
+      {tab === 'Overview' && <HeroDataOverview heroKey={gh.key} open={open} openSouvenir={openSouvenir} />}
+      {tab === 'Live stats' && <HeroLive heroKey={gh.key} />}
+      {tab === 'Antiques' && <HeroAntiques heroKey={gh.key} open={open} />}
+      {tab === 'Current pool' && <PoolView gh={gh} />}
+      {modal}
+      {souvenirModal}
     </div>
   );
 }

@@ -11,7 +11,7 @@ const title = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 const label = (k: string) => title(k.replace(/^(npc_dota_|modifier_|item_)/, '').replace(/^(dark_carnival_|dc_)/, '').replace(/_/g, ' '));
 
 /** "hoodwink_bushwack_AbilityCooldown_AbilityManaCost" -> "Bushwack Cooldown Mana Cost" (hero name dropped on its own page) */
-function augmentLabel(k: string, heroKey?: string) {
+export function augmentLabel(k: string, heroKey?: string) {
   const s = heroKey && k.startsWith(heroKey + '_') ? k.slice(heroKey.length + 1) : k;
   return title(s.replace(/Ability/g, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_+/g, ' ').trim());
 }

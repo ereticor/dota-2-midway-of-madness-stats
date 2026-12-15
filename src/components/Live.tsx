@@ -45,7 +45,7 @@ export function LiveSource({ live }: { live: Live }) {
   );
 }
 
-function teammates(live: Live, key: string) {
+export function teammates(live: Live, key: string) {
   const out: { hero: string; n: number; wr: number }[] = [];
   for (const [pair, [n, w]] of Object.entries(live.pairs)) {
     const [a, b] = pair.split('|');

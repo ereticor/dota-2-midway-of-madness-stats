@@ -52,11 +52,14 @@ const out = {
   souvenirCount: {}, // souvenirs held -> [hero-runs, wins]
   augments: {}, // affix -> [hero-runs, wins, sum of tiers]
   heroAugments: {}, // hero -> affix -> [hero-runs, wins, sum of tiers]
+  heroItems: {}, // hero -> item held at the end -> [hero-runs, wins, 0]
+  heroCore: {}, // hero -> souvenir -> the 4 items most held with it in won runs
   antiques: {}, // item -> {n, w, sum}  (first purchase time)
   progress: {}, // event unit -> {runs, wins, sum}  (first kill time)
   discovery: { gameEvents: {}, rulesFields: {}, eventClasses: [] },
 };
 
+const coreCount = {}; // hero -> souvenir -> item -> won runs
 const killerIdx = new Map();
 const kIdx = (k) => {
   if (!killerIdx.has(k)) {
@@ -123,7 +126,9 @@ for (const r of runs) {
     const hk = hero(h.hero);
     const relics = new Map();
     const affixes = new Map();
+    const held = new Set();
     for (const it of h.items ?? []) {
+      if (it.name?.startsWith('item_') && !it.name.startsWith('item_dark_carnival_')) held.add(it.name.slice(5));
       const lvl = it.fields?.m_iLevel ?? 1;
       if (it.name?.startsWith(RELIC)) relics.set(it.name.slice(RELIC.length), Math.max(lvl, relics.get(it.name.slice(RELIC.length)) ?? 0));
       if (it.name?.startsWith(AFFIX)) affixes.set(it.name.slice(AFFIX.length), Math.max(lvl, affixes.get(it.name.slice(AFFIX.length)) ?? 0));
@@ -133,6 +138,12 @@ for (const r of runs) {
       add((out.heroSouvenirs[hk] ??= {}), s, w, lvl);
     }
     add(out.souvenirCount, relics.size, w);
+    for (const it of held) add((out.heroItems[hk] ??= {}), it, w);
+    if (w)
+      for (const s of relics.keys()) {
+        const c = ((coreCount[hk] ??= {})[s] ??= {});
+        for (const it of held) c[it] = (c[it] ?? 0) + 1;
+      }
     for (const [a, tier] of affixes) {
       add(out.augments, a, w, tier);
       add((out.heroAugments[hk] ??= {}), a, w, tier);
@@ -187,6 +198,13 @@ for (const r of runs) {
   fb[0]++;
   if (r.win) fb[1]++;
 }
+
+for (const [hk, bySouvenir] of Object.entries(coreCount))
+  for (const [sv, items] of Object.entries(bySouvenir))
+    (out.heroCore[hk] ??= {})[sv] = Object.entries(items)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([k]) => k);
 
 out.discovery.eventClasses = Object.keys(kvGet(db, 'schema', {}));
 

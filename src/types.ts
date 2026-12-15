@@ -185,6 +185,8 @@ export type Replays = {
   souvenirCount: Record<string, WL3>;
   augments: Record<string, WL3>;
   heroAugments: Record<string, Record<string, WL3>>;
+  heroItems?: Record<string, Record<string, WL3>>;
+  heroCore?: Record<string, Record<string, string[]>>;
   antiques: Record<string, { n: number; w: number; sum: number }>;
   progress: Record<string, { runs: number; wins: number; sum: number }>;
   discovery: {

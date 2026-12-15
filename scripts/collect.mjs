@@ -46,6 +46,8 @@ async function publish() {
 
 // Calls left today, as OpenDota reports it (the check itself costs 1 call).
 async function budgetLeft() {
+  // Forget the last count, or a spent day would block the check itself forever.
+  stats.left = null;
   try {
     await get(`${API}/health`);
   } catch {

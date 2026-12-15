@@ -37,6 +37,17 @@ export function openDb() {
     create index if not exists queue_status on queue(status, day);
     create table if not exists kv (key text primary key, value text not null);
   `);
+  // Added later: focus marks runs picked for hero coverage (not part of the random sample),
+  // heroes lists a run's heroes as comma-separated keys (runs) or OpenDota hero ids (queue).
+  for (const t of ['queue', 'runs'])
+    for (const col of ['focus integer not null default 0', 'heroes text'])
+      try {
+        db.exec(`alter table ${t} add column ${col}`);
+      } catch {
+        // already there
+      }
+  for (const r of db.prepare('select id, rec from runs where heroes is null').all())
+    db.prepare('update runs set heroes = ? where id = ?').run(heroList(unpackRec(r.rec)), r.id);
   return db;
 }
 
@@ -61,11 +72,13 @@ export function runFacts(rec) {
   return { difficulty, maxRound };
 }
 
+const heroList = (rec) => (rec.players ?? []).map((p) => p.hero).join(',');
+
 export function saveRun(db, day, rec) {
   const { difficulty, maxRound } = runFacts(rec);
   db.prepare(
-    `insert or replace into runs(id, day, start, duration, win, difficulty, max_round, parsed_at, rec)
-     values(?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(rec.id, day, rec.start, rec.duration, rec.win ? 1 : 0, difficulty, maxRound, Date.now(), packRec(rec));
+    `insert or replace into runs(id, day, start, duration, win, difficulty, max_round, parsed_at, rec, focus, heroes)
+     values(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(rec.id, day, rec.start, rec.duration, rec.win ? 1 : 0, difficulty, maxRound, Date.now(), packRec(rec), rec.sample?.focus ? 1 : 0, heroList(rec));
   db.prepare('delete from queue where id = ?').run(rec.id);
 }

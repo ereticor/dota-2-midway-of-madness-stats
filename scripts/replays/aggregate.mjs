@@ -35,7 +35,7 @@ const dirs = db.prepare('select distinct day from runs order by day').all().map(
 
 const out = {
   // open: runs sampled from every run of 10+ minutes; late: runs sampled from 35+ minute runs (see run.mjs)
-  meta: { updated: new Date().toISOString(), runs: runs.length, wins: 0, open: 0, late: 0, days: dirs.length, first: dirs[0] ?? null, last: dirs.at(-1) ?? null, maxRound: 0 },
+  meta: { updated: new Date().toISOString(), runs: runs.filter((r) => !r.sample?.focus).length, focus: 0, wins: 0, open: 0, late: 0, days: dirs.length, first: dirs[0] ?? null, last: dirs.at(-1) ?? null, maxRound: 0 },
   difficulty: {}, // difficulty -> [runs, wins]
   reached: {}, // difficulty ("all" too) -> [runs that reached round 0, 1, 2, ...]; unfiltered sample only
   finalBoss: {}, // difficulty -> [runs that reached the last round, wins]; all runs
@@ -69,9 +69,50 @@ const kIdx = (k) => {
   return killerIdx.get(k);
 };
 
+// Per-hero stats: souvenirs, augments and items each hero held at the end.
+function heroStats(D, w) {
+for (const h of D.heroes ?? []) {
+  const hk = hero(h.hero);
+  const relics = new Map();
+  const affixes = new Map();
+  const held = new Set();
+  for (const it of h.items ?? []) {
+    if (it.name?.startsWith('item_') && !it.name.startsWith('item_dark_carnival_')) held.add(it.name.slice(5));
+    const lvl = it.fields?.m_iLevel ?? 1;
+    if (it.name?.startsWith(RELIC)) relics.set(it.name.slice(RELIC.length), Math.max(lvl, relics.get(it.name.slice(RELIC.length)) ?? 0));
+    if (it.name?.startsWith(AFFIX)) affixes.set(it.name.slice(AFFIX.length), Math.max(lvl, affixes.get(it.name.slice(AFFIX.length)) ?? 0));
+  }
+  for (const [s, lvl] of relics) {
+    add(out.souvenirs, s, w, lvl);
+    add((out.heroSouvenirs[hk] ??= {}), s, w, lvl);
+  }
+  add(out.souvenirCount, relics.size, w);
+  for (const it of held) add((out.heroItems[hk] ??= {}), it, w);
+  if (w)
+    for (const s of relics.keys()) {
+      const c = ((coreCount[hk] ??= {})[s] ??= {});
+      for (const it of held) c[it] = (c[it] ?? 0) + 1;
+    }
+  for (const [a, tier] of affixes) {
+    add(out.augments, a, w, tier);
+    add((out.heroAugments[hk] ??= {}), a, w, tier);
+  }
+}
+}
+
 for (const r of runs) {
   const w = r.win;
   const D = r.dump ?? {};
+  // Runs picked for hero coverage are not a random sample: they feed per-hero stats only.
+  if (r.sample?.focus) {
+    out.meta.focus++;
+    heroStats(D, w);
+    for (const x of D.deaths ?? []) {
+      const hk = (out.heroKillers[hero(x.hero)] ??= {});
+      hk[unit(x.by)] = (hk[unit(x.by)] ?? 0) + 1;
+    }
+    continue;
+  }
   if (w) out.meta.wins++;
 
   // Difficulty, round start times and lives from the state timeline.
@@ -122,33 +163,7 @@ for (const r of runs) {
     if (out.deaths.length < 40_000) out.deaths.push([x.x, x.y, hero(x.hero), kIdx(k), Math.round(x.t), w ? 1 : 0, rd, diff]);
   }
 
-  for (const h of D.heroes ?? []) {
-    const hk = hero(h.hero);
-    const relics = new Map();
-    const affixes = new Map();
-    const held = new Set();
-    for (const it of h.items ?? []) {
-      if (it.name?.startsWith('item_') && !it.name.startsWith('item_dark_carnival_')) held.add(it.name.slice(5));
-      const lvl = it.fields?.m_iLevel ?? 1;
-      if (it.name?.startsWith(RELIC)) relics.set(it.name.slice(RELIC.length), Math.max(lvl, relics.get(it.name.slice(RELIC.length)) ?? 0));
-      if (it.name?.startsWith(AFFIX)) affixes.set(it.name.slice(AFFIX.length), Math.max(lvl, affixes.get(it.name.slice(AFFIX.length)) ?? 0));
-    }
-    for (const [s, lvl] of relics) {
-      add(out.souvenirs, s, w, lvl);
-      add((out.heroSouvenirs[hk] ??= {}), s, w, lvl);
-    }
-    add(out.souvenirCount, relics.size, w);
-    for (const it of held) add((out.heroItems[hk] ??= {}), it, w);
-    if (w)
-      for (const s of relics.keys()) {
-        const c = ((coreCount[hk] ??= {})[s] ??= {});
-        for (const it of held) c[it] = (c[it] ?? 0) + 1;
-      }
-    for (const [a, tier] of affixes) {
-      add(out.augments, a, w, tier);
-      add((out.heroAugments[hk] ??= {}), a, w, tier);
-    }
-  }
+  heroStats(D, w);
 
   const firstBuy = new Map();
   for (const [t, who, it] of D.purchases ?? []) {
@@ -186,6 +201,7 @@ for (const r of runs) {
 // Final boss: the last round is 14 on difficulty 1-3 and 15 on 4-5 (fixed, as won runs show).
 const LAST = { 1: 14, 2: 14, 3: 14, 4: 15, 5: 15 };
 for (const r of runs) {
+  if (r.sample?.focus) continue;
   let diff = null;
   let maxRound = 0;
   for (const [, f, v] of r.dump?.rules ?? []) {

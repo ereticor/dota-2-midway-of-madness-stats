@@ -84,6 +84,10 @@ const RETRY_AFTER = 3 * 3600_000; // ask again once, this much later
 const MAX_REQUESTS = 2;
 const EXPIRED_DAY = 3; // expired replays before a day is skipped
 const POOL = 300; // candidates kept per day
+// Besides the random sample, each day gets up to FOCUS_PER_DAY runs picked for the heroes with the
+// fewest parsed runs, so every hero builds up its own stats. Those runs feed only per-hero stats.
+const FOCUS_PER_DAY = +(process.env.FOCUS_PER_DAY ?? 60);
+const FOCUS_TARGETS = 8; // rarest heroes asked for in one explorer query
 
 const t0 = Date.now();
 const timeUp = () => MAX_MINUTES > 0 && Date.now() - t0 > MAX_MINUTES * 60_000;
@@ -116,26 +120,46 @@ async function bounds(d) {
   return b;
 }
 
-// Adds a random sample of the day's runs (10+ minutes) to the queue. One explorer query.
-async function addCandidates(d) {
+// Adds a random sample of the day's runs to the queue. One explorer query. With focus, the sample is
+// limited to runs with at least one of the heroes that have the fewest parsed runs.
+async function addCandidates(d, focus = false) {
   const [a, b] = await bounds(d);
-  const width = 60_000;
+  const width = focus ? 1_000_000 : 60_000;
   const s = a + Math.floor(Math.random() * Math.max(1, b - a - width));
-  const rows = await sql(
-    `select match_id m, duration d, radiant_team h, start_time t from public_matches ` +
-      `where match_id >= ${s} and match_id < ${Math.min(b, s + width)} and game_mode = 19 and duration >= ${MIN_DURATION}`,
+  const targets = focus
+    ? Object.entries(heroRuns())
+        .sort((x, y) => x[1] - y[1])
+        .slice(0, FOCUS_TARGETS)
+        .map(([k]) => heroId[k])
+    : [];
+  const where = `match_id >= ${s} and match_id < ${Math.min(b, s + width)} and game_mode = 19 and duration >= ${MIN_DURATION}`;
+  const cols = 'select match_id m, duration d, radiant_team h, start_time t from public_matches';
+  let rows;
+  if (focus)
+    try {
+      rows = await sql(`${cols} where ${where} and radiant_team && ARRAY[${targets.join(',')}]::int[] limit 2000`);
+      if (!Array.isArray(rows)) throw new Error('explorer refused the hero filter');
+    } catch (e) {
+      if (e instanceof OutOfBudget) throw e;
+      // the explorer refused the hero filter: take a plain window and filter here
+      rows = await sql(`${cols} where match_id >= ${s} and match_id < ${Math.min(b, s + 60_000)} and game_mode = 19 and duration >= ${MIN_DURATION}`);
+    }
+  else rows = await sql(`${cols} where ${where}`);
+  rows ??= [];
+  const want = new Set(targets);
+  const ok = rows.filter(
+    (r) => r.h?.length === 4 && r.d >= MIN_DURATION && day(r.t * 1000) === d && (!focus || r.h.some((h) => want.has(h))),
   );
-  const ok = rows.filter((r) => r.h?.length === 4 && r.d >= MIN_DURATION && day(r.t * 1000) === d);
   for (let i = ok.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [ok[i], ok[j]] = [ok[j], ok[i]];
   }
-  const ins = q('insert or ignore into queue(id, day, duration) select ?, ?, ? where not exists (select 1 from runs where id = ?)');
+  const ins = q('insert or ignore into queue(id, day, duration, focus, heroes) select ?, ?, ?, ?, ? where not exists (select 1 from runs where id = ?)');
   // Candidates sampled with another filter are dropped, unless already requested.
   q(`delete from queue where status = 'candidate' and requests = 0 and coalesce(duration, 0) < ?`).run(MIN_DURATION);
   let n = 0;
-  for (const r of ok.slice(0, POOL)) n += ins.run(r.m, d, r.d, r.m).changes;
-  log(`${d}: ${n} new candidates`);
+  for (const r of ok.slice(0, POOL)) n += ins.run(r.m, d, r.d, focus ? 1 : 0, r.h.join(','), r.m).changes;
+  log(`${d}: ${n} new ${focus ? 'hero-coverage ' : ''}candidates`);
   return n;
 }
 
@@ -218,7 +242,7 @@ async function processRun(m) {
       start: m.start_time,
       duration: m.duration,
       win: !!m.radiant_win,
-      sample: { minDuration: MIN_DURATION },
+      sample: { minDuration: MIN_DURATION, ...(m.focus ? { focus: true } : {}) },
       players: m.players.map((p) => ({
         hero: IDS.heroes[p.hero_id] ?? String(p.hero_id),
         level: p.level,
@@ -255,24 +279,49 @@ function gcKeys(ids) {
   });
 }
 
-// Candidates from the oldest open days first, refilling a day's pool once per pass.
+// Candidates from the oldest open days first, refilling a day's pool once per pass. Half the batch
+// goes to hero coverage: candidates with the heroes that have the fewest parsed runs.
 async function pickCandidates(limit) {
   const picked = [];
   const refilled = new Set();
-  const pick = (d, n) =>
-    q(`select id, day from queue where status = 'candidate' and day = ? and coalesce(duration, 0) >= ? order by requests, random() limit ?`).all(d, MIN_DURATION, n);
-  for (const d of openDays()) {
-    const want = PER_DAY - count('select count(*) from runs where day = ?', d) - count(`select count(*) from queue where status = 'requested' and day = ?`, d);
-    if (want <= 0) continue;
-    const n = Math.min(want, limit - picked.length);
-    let rows = pick(d, n);
-    if (!rows.length && !refilled.has(d)) {
-      refilled.add(d);
-      if (await addCandidates(d)) rows = pick(d, n);
+  const runsOf = heroRuns();
+  const rarity = (heroes) =>
+    (heroes ?? '')
+      .split(',')
+      .map((id) => runsOf[IDS.heroes[id]])
+      .filter((n) => n !== undefined)
+      .reduce((s, n) => s + 1 / (1 + n), 0);
+  const pick = (d, n, focus) => {
+    const rows = q(
+      `select id, day, focus, heroes from queue where status = 'candidate' and focus = ? and day = ? and coalesce(duration, 0) >= ? order by requests, random()`,
+    ).all(focus, d, MIN_DURATION);
+    if (focus) rows.sort((a, b) => rarity(b.heroes) - rarity(a.heroes));
+    return rows.slice(0, n);
+  };
+  const take = async (list, focus, cap, lim) => {
+    for (const d of list) {
+      if (picked.length >= lim) break;
+      const have = count('select count(*) from runs where day = ? and focus = ?', d, focus);
+      const want = cap - have - count(`select count(*) from queue where status = 'requested' and day = ? and focus = ?`, d, focus);
+      if (want <= 0) continue;
+      const n = Math.min(want, lim - picked.length);
+      let rows = pick(d, n, focus);
+      const key = d + focus;
+      if (!rows.length && !refilled.has(key)) {
+        refilled.add(key);
+        try {
+          if (await addCandidates(d, !!focus)) rows = pick(d, n, focus);
+        } catch (e) {
+          // No OpenDota budget for new coverage candidates: carry on with the random sample.
+          if (!(e instanceof OutOfBudget) || !focus) throw e;
+        }
+      }
+      picked.push(...rows);
     }
-    picked.push(...rows);
-    if (picked.length >= limit) break;
-  }
+  };
+  await take(focusDays(), 1, FOCUS_PER_DAY, Math.ceil(limit / 2));
+  await take(openDays(), 0, PER_DAY, limit);
+  if (picked.length < limit) await take(focusDays(), 1, FOCUS_PER_DAY, limit);
   return picked;
 }
 
@@ -282,6 +331,7 @@ async function gcPass() {
   const { rows, stopped } = await gcKeys(batch.map((r) => r.id));
   kvSet(db, 'gc:' + today(), gcUsedToday() + rows.length);
   const dayOf = new Map(batch.map((r) => [r.id, r.day]));
+  const focusOf = new Set(batch.filter((r) => r.focus).map((r) => r.id));
   const mark = (id, status, error) => q('update queue set status = ?, error = ?, checked_at = ? where id = ?').run(status, error, Date.now(), id);
   for (const g of rows) {
     const d = dayOf.get(g.id);
@@ -295,6 +345,7 @@ async function gcPass() {
         duration: g.duration,
         radiant_win: g.outcome === 2,
         players: g.players,
+        focus: focusOf.has(g.id),
       };
       try {
         await processRun(m);
@@ -348,24 +399,39 @@ async function checkRequested() {
 // Days that still need runs, oldest first.
 function openDays() {
   const skip = expiredDays();
-  return days.filter((d) => !skip.has(d) && count('select count(*) from runs where day = ?', d) < PER_DAY);
+  return days.filter((d) => !skip.has(d) && count('select count(*) from runs where day = ? and focus = 0', d) < PER_DAY);
 }
+
+// Days that still take hero-coverage runs, oldest first.
+function focusDays() {
+  if (!FOCUS_PER_DAY) return [];
+  const skip = expiredDays();
+  return days.filter((d) => !skip.has(d) && count('select count(*) from runs where day = ? and focus = 1', d) < FOCUS_PER_DAY);
+}
+
+// Parsed runs per hero (every run counts), and the heroes with the fewest first.
+function heroRuns() {
+  const n = Object.fromEntries(Object.values(IDS.heroes).map((k) => [k, 0]));
+  for (const { heroes } of q('select heroes from runs').all()) for (const h of (heroes ?? '').split(',')) if (h in n) n[h]++;
+  return n;
+}
+const heroId = Object.fromEntries(Object.entries(IDS.heroes).map(([id, k]) => [k, +id]));
 
 async function fillRequests() {
   const tried = new Set(); // days whose candidate pool was refilled in this pass
   for (const d of openDays()) {
     for (;;) {
       if (count(`select count(*) from queue where status = 'requested'`) >= IN_FLIGHT) return;
-      const have = count('select count(*) from runs where day = ?', d);
+      const have = count('select count(*) from runs where day = ? and focus = 0', d);
       const active = count(`select count(*) from queue where status = 'requested' and day = ?`, d);
       if (have + active >= PER_DAY) break;
       // Fresh candidates first, then lost requests whose retry time has come.
       const row = q(
-        `select id from queue where status = 'candidate' and day = ? and coalesce(duration, 0) >= ? and (requests = 0 or requested_at <= ?) order by requests, random() limit 1`,
+        `select id from queue where status = 'candidate' and focus = 0 and day = ? and coalesce(duration, 0) >= ? and (requests = 0 or requested_at <= ?) order by requests, random() limit 1`,
       ).get(d, MIN_DURATION, Date.now() - RETRY_AFTER);
       if (!row) {
         // Only refill the pool when the day has no candidates at all (not even retries waiting).
-        if (tried.has(d) || count(`select count(*) from queue where status = 'candidate' and day = ? and coalesce(duration, 0) >= ?`, d, MIN_DURATION) > 0) break;
+        if (tried.has(d) || count(`select count(*) from queue where status = 'candidate' and focus = 0 and day = ? and coalesce(duration, 0) >= ?`, d, MIN_DURATION) > 0) break;
         tried.add(d);
         if (!(await addCandidates(d))) break;
         continue;
@@ -418,7 +484,7 @@ for (;;) {
     continue;
   }
   const inFlight = count(`select count(*) from queue where status = 'requested'`);
-  const open = openDays();
+  const open = [...new Set([...openDays(), ...(gcReady() ? focusDays() : [])])];
   const ph = open.map(() => '?').join(',');
   const waiting = open.length
     ? count(`select count(*) from queue where status = 'candidate' and coalesce(duration, 0) >= ? and day in (${ph})`, MIN_DURATION, ...open)

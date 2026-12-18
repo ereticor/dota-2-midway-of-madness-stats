@@ -417,7 +417,15 @@ function heroRuns() {
 }
 const heroId = Object.fromEntries(Object.entries(IDS.heroes).map(([id, k]) => [k, +id]));
 
+// OpenDota refusing parse requests in a row means it will not take them for now (each one still
+// costs 10 calls): stop asking for a few hours instead of spending the day's budget on refusals.
+const MAX_REFUSED = 3;
+const REFUSED_PAUSE = 3 * 3600_000;
+const odPaused = () => kvGet(db, 'odPausedUntil', 0) > Date.now();
+
 async function fillRequests() {
+  if (odPaused()) return;
+  let refused = 0;
   const tried = new Set(); // days whose candidate pool was refilled in this pass
   for (const d of openDays()) {
     for (;;) {
@@ -438,12 +446,18 @@ async function fillRequests() {
       }
       if (!canSpend(10)) throw new OutOfBudget();
       const r = await post(`${API}/request/${row.id}`);
+      refused = r ? 0 : refused + 1;
+      if (refused >= MAX_REFUSED) {
+        kvSet(db, 'odPausedUntil', Date.now() + REFUSED_PAUSE);
+        log(`OpenDota refused ${refused} parse requests in a row; no more requests for ${REFUSED_PAUSE / 3600_000} hours`);
+      }
       if (r) q(`update queue set status = 'requested', requests = requests + 1, checks = 0, requested_at = ?, checked_at = null where id = ?`).run(Date.now(), row.id);
       // Refused (OpenDota does not know the match yet, or a network error): try again later, twice at most.
       else
         q(
           `update queue set requests = requests + 1, requested_at = ?, status = case when requests + 1 >= ${MAX_REQUESTS} then 'failed' else 'candidate' end, error = 'parse request refused' where id = ?`,
         ).run(Date.now(), row.id);
+      if (refused >= MAX_REFUSED) return;
     }
   }
 }

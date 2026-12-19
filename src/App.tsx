@@ -5,6 +5,7 @@ import { HeroPage } from './components/HeroPage';
 import { AntiquesPage, ChangesPage, ComparePage, GuidePage, ItemsPage } from './components/Pages';
 import { GameHeroPage } from './components/GamePool';
 import { StrategyPage } from './components/Strategy';
+import { CollectionPage } from './components/Collection';
 import { LivePage } from './components/Live';
 import { ReplaysPage } from './components/Replays';
 
@@ -70,6 +71,9 @@ export default function App() {
             <a href="#/items" className={route.page === 'items' ? 'active' : ''}>
               Items
             </a>
+            <a href="#/collection" className={route.page === 'collection' ? 'active' : ''}>
+              Souvenir collection
+            </a>
             <a href="#/strategy" className={route.page === 'strategy' ? 'active' : ''}>
               Strategy (Dec 19 video)
             </a>
@@ -108,6 +112,7 @@ export default function App() {
           {route.page === 'items' && <ItemsPage key={route.key} selected={route.key} />}
           {route.page === 'guide' && <GuidePage key={`${route.video}-${route.chapter}`} video={route.video} chapter={route.chapter} />}
           {route.page === 'strategy' && <StrategyPage />}
+          {route.page === 'collection' && <CollectionPage />}
           {route.page === 'compare' && <ComparePage />}
           {route.page === 'live' && <LivePage />}
           {route.page === 'replays' && <ReplaysPage />}

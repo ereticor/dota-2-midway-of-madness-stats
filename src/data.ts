@@ -33,6 +33,7 @@ export type Route =
   | { page: 'items'; key?: string }
   | { page: 'guide'; video: 1 | 2; chapter?: number }
   | { page: 'strategy' }
+  | { page: 'collection' }
   | { page: 'compare' }
   | { page: 'changes' }
   | { page: 'live' }
@@ -45,6 +46,7 @@ export function parseHash(h: string): Route {
   if (page === 'guide') return { page: 'guide', video: 1, chapter: key ? Number(key) : undefined };
   if (page === 'guide2') return { page: 'guide', video: 2, chapter: key ? Number(key) : undefined };
   if (page === 'strategy') return { page: 'strategy' };
+  if (page === 'collection') return { page: 'collection' };
   if (page === 'compare') return { page: 'compare' };
   if (page === 'changes') return { page: 'changes' };
   if (page === 'live') return { page: 'live' };

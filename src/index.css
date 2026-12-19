@@ -747,3 +747,71 @@ blockquote {
   list-style: none;
   color: #e07a73;
 }
+
+.collection .big {
+  font-size: 28px;
+}
+.souv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+.souv {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  background: transparent;
+  border: 1px solid #2c3142;
+  border-radius: 8px;
+  color: #8a8fa3;
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.2;
+}
+.souv img,
+.souv .noicon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  filter: grayscale(1) brightness(0.55);
+}
+.souv .noicon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2c3142;
+}
+.souv.owned {
+  color: #e8e8f0;
+  border-color: #4a5068;
+}
+.souv.owned img {
+  filter: none;
+}
+.souv.lit {
+  border-color: #d4a531;
+  box-shadow: 0 0 0 1px #d4a531;
+}
+.souv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 2px;
+  border: 1px solid #2c3142;
+  border-radius: 14px;
+  font-size: 13px;
+}
+.souv-chip img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+.souv-chip.only {
+  border-color: #d4a531;
+  color: #ffe28a;
+}
+.collection tr.active td {
+  background: #262b3a;
+}

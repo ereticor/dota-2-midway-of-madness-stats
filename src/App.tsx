@@ -4,6 +4,7 @@ import type { Data } from './types';
 import { HeroPage } from './components/HeroPage';
 import { AntiquesPage, ChangesPage, ComparePage, GuidePage, ItemsPage } from './components/Pages';
 import { GameHeroPage } from './components/GamePool';
+import { StrategyPage } from './components/Strategy';
 import { LivePage } from './components/Live';
 import { ReplaysPage } from './components/Replays';
 
@@ -69,8 +70,14 @@ export default function App() {
             <a href="#/items" className={route.page === 'items' ? 'active' : ''}>
               Items
             </a>
-            <a href="#/guide" className={route.page === 'guide' ? 'active' : ''}>
-              Guide (video chapters)
+            <a href="#/strategy" className={route.page === 'strategy' ? 'active' : ''}>
+              Strategy (Dec 19 video)
+            </a>
+            <a href="#/guide2" className={route.page === 'guide' && route.video === 2 ? 'active' : ''}>
+              Dec 19 video chapters
+            </a>
+            <a href="#/guide" className={route.page === 'guide' && route.video === 1 ? 'active' : ''}>
+              Dec 7 video chapters
             </a>
             <a href="#/changes" className={route.page === 'changes' ? 'active' : ''}>
               What changed ({data.game.meta.patch})
@@ -99,16 +106,25 @@ export default function App() {
           {route.page === 'changes' && <ChangesPage />}
           {route.page === 'antiques' && <AntiquesPage />}
           {route.page === 'items' && <ItemsPage key={route.key} selected={route.key} />}
-          {route.page === 'guide' && <GuidePage key={route.chapter} chapter={route.chapter} />}
+          {route.page === 'guide' && <GuidePage key={`${route.video}-${route.chapter}`} video={route.video} chapter={route.chapter} />}
+          {route.page === 'strategy' && <StrategyPage />}
           {route.page === 'compare' && <ComparePage />}
           {route.page === 'live' && <LivePage />}
           {route.page === 'replays' && <ReplaysPage />}
           <footer className="muted small">
-            Data transcribed from{' '}
+            Hero cheat sheets transcribed from{' '}
+            <a href={data.guide2.video.url} target="_blank" rel="noreferrer">
+              “{data.guide2.video.title}”
+            </a>{' '}
+            (19 December) and the mode guide from{' '}
             <a href={data.guide.video.url} target="_blank" rel="noreferrer">
               “{data.guide.video.title}”
             </a>{' '}
-            by {data.guide.video.channel}. Current items, pools and souvenirs from patch {data.game.meta.patch} game-file datamines (
+            (7 December), both by {data.guide.video.channel}. Full dashboards and trackers are on his{' '}
+            <a href="https://www.patreon.com/TheWonderCow/posts/new-video-and-of-178681931" target="_blank" rel="noreferrer">
+              Patreon blog
+            </a>
+            . Current items, pools and souvenirs from patch {data.game.meta.patch} game-file datamines (
             <a href="#/changes">sources</a>). Live stats from <a href="https://www.opendota.com" target="_blank" rel="noreferrer">OpenDota</a>. Icons © Valve.
           </footer>
         </main>

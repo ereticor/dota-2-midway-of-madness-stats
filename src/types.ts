@@ -1,10 +1,13 @@
-export type Stat = { avg: string; iqr: string[] };
+/** hq = [median, average] in Harlequin and harder runs. */
+export type Stat = { avg: string; iqr: string[]; hq?: string[] | null };
 export type RoundRow = {
   round: string;
   successAll: number | null;
-  d0: number | null;
-  d1: number | null;
-  d2: number | null;
+  clown: number | null;
+  joker: number | null;
+  jester: number | null;
+  /** Harlequin and every harder difficulty. */
+  harlequin: number | null;
   stats: Record<string, Stat>;
 };
 export type Souvenir = {
@@ -13,25 +16,28 @@ export type Souvenir = {
   runs: string;
   winRate: string;
   delta: string;
+  /** Win rate in Harlequin and harder runs, and its gap to the hero's own. */
+  harlequin: string | null;
+  harlequinDelta: string | null;
   lowSample: boolean;
   coreItems: string[];
   augment: string;
   /** Souvenir id in the current game data (names changed since the video). */
   key: string;
 };
-export type Pair = { souvenirs: string[]; keys: string[]; winRate: string; peakDamage: string; lowSample: boolean };
-export type Augment = { augment: string; ability: string; winRate: string; picked: string; lowSample: boolean };
-export type Ally = { hero: string; delta: string };
-export type Gain = { value: string; round: string } | null;
-export type ItemWinRate = {
-  item: string;
-  passed: string | null;
-  purchased: string | null;
-  gainLow: Gain;
-  gainHigh: Gain;
-  passVsBuy: string;
-  pinVsPass: string;
+export type Pair = {
+  souvenirs: string[];
+  keys: (string | null)[];
+  winRate: string;
+  harlequin: string | null;
+  peakDamage: string;
+  medianDamage: string;
+  lowSample: boolean;
 };
+export type Augment = { augment: string; ability: string; winRate: string; harlequin: string | null; picked: string; lowSample: boolean };
+export type Ally = { hero: string; delta: string };
+/** Points of win rate: buying the item the first time the shop offers it, and owning it before round 3-1. */
+export type ItemValue = { item: string; firstOffer: string | null; ownBy31: string | null };
 export type Build = { info: string; levels: (string | null)[] };
 export type Npc = { name: string; options: { choice: string; verdict: string; value: number | null }[] };
 export type Hero = {
@@ -39,7 +45,12 @@ export type Hero = {
   name: string;
   winRate: number;
   games: string;
+  /** Change since the December 10 patch. */
   sinceLaunch: string;
+  /** Runs behind the sheet (after the December 9 patch). */
+  runs: number | null;
+  /** The first video's numbers, for comparison. */
+  previous: { winRate: number; games: string } | null;
   rounds: RoundRow[];
   souvenirs: Souvenir[];
   pairs: Pair[];
@@ -50,7 +61,7 @@ export type Hero = {
     firstShop: { label: string; items: { item: string; when?: string }[] }[];
     skillBuild: Build | null;
     secondaryBuild: Build | null;
-    itemWinRates: ItemWinRate[];
+    itemValue: ItemValue[];
     antiques: string[];
     npcs: Npc[];
   };
@@ -201,6 +212,8 @@ export type Data = {
   abilities: Record<string, Ability>;
   antiques: Antique[];
   guide: Guide;
+  /** The second video (19 December): the analysis chapters with their frames. */
+  guide2: Guide;
   game: Game;
   live: Live | null;
   replays: Replays | null;

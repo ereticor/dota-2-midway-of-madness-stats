@@ -6,17 +6,18 @@ export const asset = (p: string) => `${base}${p}`;
 
 export async function loadData(): Promise<Data> {
   const get = (f: string) => fetch(asset(`data/${f}`)).then((r) => r.json());
-  const [heroes, items, abilities, antiques, guide, game] = await Promise.all([
+  const [heroes, items, abilities, antiques, guide, guide2, game] = await Promise.all([
     get('heroes.json'),
     get('items.json'),
     get('abilities.json'),
     get('antiques.json'),
     get('guide.json'),
+    get('guide2.json'),
     get('game.json'),
   ]);
   // Live stats and replay data are optional: the site still works without them.
   const [live, replays] = await Promise.all([get('live.json').catch(() => null), get('replays.json').catch(() => null)]);
-  return { heroes, items, abilities, antiques, guide, game, live, replays };
+  return { heroes, items, abilities, antiques, guide, guide2, game, live, replays };
 }
 
 export const DataCtx = createContext<Data | null>(null);
@@ -30,7 +31,8 @@ export type Route =
   | { page: 'hero'; key: string }
   | { page: 'antiques' }
   | { page: 'items'; key?: string }
-  | { page: 'guide'; chapter?: number }
+  | { page: 'guide'; video: 1 | 2; chapter?: number }
+  | { page: 'strategy' }
   | { page: 'compare' }
   | { page: 'changes' }
   | { page: 'live' }
@@ -40,7 +42,9 @@ export function parseHash(h: string): Route {
   const [page, key] = h.replace(/^#\/?/, '').split('/');
   if (page === 'antiques') return { page: 'antiques' };
   if (page === 'items') return { page: 'items', key };
-  if (page === 'guide') return { page: 'guide', chapter: key ? Number(key) : undefined };
+  if (page === 'guide') return { page: 'guide', video: 1, chapter: key ? Number(key) : undefined };
+  if (page === 'guide2') return { page: 'guide', video: 2, chapter: key ? Number(key) : undefined };
+  if (page === 'strategy') return { page: 'strategy' };
   if (page === 'compare') return { page: 'compare' };
   if (page === 'changes') return { page: 'changes' };
   if (page === 'live') return { page: 'live' };

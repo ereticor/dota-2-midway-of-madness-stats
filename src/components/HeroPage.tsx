@@ -30,7 +30,9 @@ export function HeroPage({ hero }: { hero: Hero }) {
         <img src={asset(`icons/heroes/${hero.key}.png`)} alt="" className="portrait" />
         <div className="grow">
           <h1>{hero.name}</h1>
-          <div className="muted">Midway of Madness cheat sheet · data from TheWonderCow</div>
+          <div className="muted">
+            Midway of Madness cheat sheet · TheWonderCow, 19 December{hero.runs ? ` · ${hero.runs.toLocaleString()} runs after the December 9 patch` : ''}
+          </div>
         </div>
         <div className="kpi">
           <b>{hero.winRate}%</b>
@@ -42,8 +44,14 @@ export function HeroPage({ hero }: { hero: Hero }) {
         </div>
         <div className="kpi">
           <b className={tone(hero.sinceLaunch)}>{hero.sinceLaunch}</b>
-          <span>since launch day</span>
+          <span>since Dec 10</span>
         </div>
+        {hero.previous && (
+          <div className="kpi" title={`First video (7 December): ${hero.previous.winRate}% over ${hero.previous.games} games`}>
+            <b className="muted">{hero.previous.winRate}%</b>
+            <span>first video</span>
+          </div>
+        )}
       </header>
       <nav className="tabs">
         {TABS.map((t) => (
@@ -72,9 +80,9 @@ type P = { hero: Hero; open: (k: string) => void; openSouvenir?: (k: string) => 
 function Overview({ hero, open, openSouvenir }: P) {
   const { items } = useData();
   const top = hero.souvenirs.slice(0, 3);
-  const best = hero.shop.itemWinRates
-    .map((r) => ({ ...r, gap: (num(r.purchased) ?? 0) - (num(r.passed) ?? 0) }))
-    .sort((a, b) => b.gap - a.gap)
+  const best = hero.shop.itemValue
+    .filter((r) => num(r.ownBy31) !== null)
+    .sort((a, b) => num(b.ownBy31)! - num(a.ownBy31)!)
     .slice(0, 5);
   return (
     <div className="grid2">
@@ -100,14 +108,18 @@ function Overview({ hero, open, openSouvenir }: P) {
         ))}
       </section>
       <section className="card">
-        <h3>Biggest item win-rate swings</h3>
+        <h3>Best items to own by 3-1</h3>
         {best.map((r, i) => (
           <div key={i} className="line">
             <ItemIcon k={r.item} size={34} onClick={open} />
             <span className="grow">{items[r.item]?.name ?? r.item}</span>
-            <span className="muted">{r.passed}</span>→<span className="wr">{r.purchased}</span>
+            <span className={tone(r.ownBy31)}>{r.ownBy31}</span>
+            <span className="muted small" title="buying it the first time the shop offers it">
+              first offer <span className={tone(r.firstOffer)}>{r.firstOffer ?? '–'}</span>
+            </span>
           </div>
         ))}
+        <p className="muted small">Points of win rate against similar players in similar games.</p>
       </section>
       <section className="card">
         <h3>Skill build</h3>
@@ -180,6 +192,7 @@ function Souvenirs({ hero, open, openSouvenir }: P) {
               <th>Runs</th>
               <th>Win rate</th>
               <th>vs hero avg</th>
+              <th>Harlequin+</th>
               <th>Core items</th>
               <th>Augment to chase</th>
             </tr>
@@ -198,6 +211,9 @@ function Souvenirs({ hero, open, openSouvenir }: P) {
                 </td>
                 <td className={tone(s.delta)}>{s.delta}</td>
                 <td>
+                  {s.harlequin ?? '–'} <span className={`small ${tone(s.harlequinDelta ?? '')}`}>{s.harlequinDelta}</span>
+                </td>
+                <td>
                   <span className="row">
                     {s.coreItems.map((c, i) => (
                       <ItemIcon key={i} k={c} size={38} onClick={open} />
@@ -210,8 +226,8 @@ function Souvenirs({ hero, open, openSouvenir }: P) {
           </tbody>
         </table>
         <p className="muted small">
-          Win-rate gaps are in points against all of this hero's runs. * = fewer than 30 runs. Names are the game's current ones; the
-          video's name is in brackets where it differs. Click a souvenir for its effect.
+          Win-rate gaps are in points against all of this hero's runs. Harlequin+ = Harlequin and every harder difficulty. Click a souvenir
+          for its effect.
         </p>
       </section>
       <section className="card">
@@ -221,7 +237,9 @@ function Souvenirs({ hero, open, openSouvenir }: P) {
             <tr>
               <th>Pair</th>
               <th>Win rate</th>
+              <th>Harlequin+</th>
               <th>Peak damage</th>
+              <th>Median damage</th>
             </tr>
           </thead>
           <tbody>
@@ -235,12 +253,16 @@ function Souvenirs({ hero, open, openSouvenir }: P) {
                   {p.winRate}
                   {p.lowSample && <sup>*</sup>}
                 </td>
+                <td>{p.harlequin ?? '–'}</td>
                 <td>{p.peakDamage}</td>
+                <td className="muted">{p.medianDamage}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="muted small">Two souvenirs held in the same run. Peak damage = most damage in one won run with that pair.</p>
+        <p className="muted small">
+          Two souvenirs held in the same run. Peak damage = most damage in one won run with that pair; median damage = over all its runs.
+        </p>
       </section>
       <section className="card">
         <h3>Top augments</h3>
@@ -250,6 +272,7 @@ function Souvenirs({ hero, open, openSouvenir }: P) {
               <th>Augment</th>
               <th>On</th>
               <th>Win rate</th>
+              <th>Harlequin+</th>
               <th>Picked</th>
             </tr>
           </thead>
@@ -264,6 +287,7 @@ function Souvenirs({ hero, open, openSouvenir }: P) {
                   {a.winRate}
                   {a.lowSample && <sup>*</sup>}
                 </td>
+                <td>{a.harlequin ?? '–'}</td>
                 <td>{a.picked}</td>
               </tr>
             ))}
@@ -305,20 +329,17 @@ function Shop({ hero, open }: P) {
         <BuildRow b={hero.shop.secondaryBuild} />
       </section>
       <section className="card span2">
-        <h3>Win rate by item</h3>
+        <h3>Item value</h3>
         <table className="tbl">
           <thead>
             <tr>
               <th>Item</th>
-              <th style={{ width: '32%' }}>Passed vs purchased</th>
-              <th>Worst pickup round</th>
-              <th>Best pickup round</th>
-              <th title="Pass vs buy (could afford it)">Pass vs buy</th>
-              <th title="Pin vs pass (couldn't afford it)">Pin vs pass</th>
+              <th title="Buying it the first time the shop offers it">Buy at first offer</th>
+              <th title="Owning it before round 3-1 starts">Own by 3-1</th>
             </tr>
           </thead>
           <tbody>
-            {hero.shop.itemWinRates.map((r, i) => (
+            {hero.shop.itemValue.map((r, i) => (
               <tr key={i}>
                 <td>
                   <span className="row">
@@ -326,44 +347,18 @@ function Shop({ hero, open }: P) {
                     <span>{items[r.item]?.name ?? r.item}</span>
                   </span>
                 </td>
-                <td>
-                  <Dumbbell a={num(r.passed)} b={num(r.purchased)} />
-                </td>
-                <td className={tone(r.gainLow?.value)}>
-                  {r.gainLow?.value ?? '–'} <span className="muted small">{r.gainLow?.round}</span>
-                </td>
-                <td className={tone(r.gainHigh?.value)}>
-                  {r.gainHigh?.value ?? '–'} <span className="muted small">{r.gainHigh?.round}</span>
-                </td>
-                <td className={tone(r.passVsBuy)}>{r.passVsBuy}</td>
-                <td className={tone(r.pinVsPass)}>{r.pinVsPass}</td>
+                <td className={tone(r.firstOffer)}>{r.firstOffer ?? '–'}</td>
+                <td className={tone(r.ownBy31)}>{r.ownBy31 ?? '–'}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="muted small">
-          Points of win rate. Pickup round is measured against every player at that same shop. Pass and pin compare players at the same
-          round and net worth.
+          Points of win rate, compared with players in the same situation (gold, round and how the run was going). A negative first-offer
+          number means don't rush it; a negative own-by-3-1 number means don't buy it at all. Pinning is left out: the video found it is almost
+          always bad.
         </p>
       </section>
-    </div>
-  );
-}
-
-function Dumbbell({ a, b }: { a: number | null; b: number | null }) {
-  if (a === null || b === null) return <span className="muted">–</span>;
-  const lo = 30,
-    hi = 80;
-  const p = (v: number) => `${((Math.min(Math.max(v, lo), hi) - lo) / (hi - lo)) * 100}%`;
-  return (
-    <div className="dumbbell" title={`Passed ${a}% · Purchased ${b}%`}>
-      <div className="bar" style={{ left: p(Math.min(a, b)), width: `calc(${p(Math.max(a, b))} - ${p(Math.min(a, b))})` }} />
-      <span className="dot passed" style={{ left: p(a) }}>
-        <em>{a}%</em>
-      </span>
-      <span className="dot purchased" style={{ left: p(b) }}>
-        <em>{b}%</em>
-      </span>
     </div>
   );
 }
@@ -402,7 +397,7 @@ function Rounds({ hero }: { hero: Hero }) {
             <tr>
               <th />
               {hero.rounds.map((r) => (
-                <th key={r.round} className={/Boss|Finale/.test(r.round) ? 'boss' : ''}>
+                <th key={r.round} className={/Boss|Finale|Encore|Aghanim/.test(r.round) ? 'boss' : ''}>
                   {r.round}
                 </th>
               ))}
@@ -416,6 +411,7 @@ function Rounds({ hero }: { hero: Hero }) {
                   <td key={r.round}>
                     <div>{r.stats[k]?.avg}</div>
                     <div className="muted small">{r.stats[k]?.iqr.join('–')}</div>
+                    {r.stats[k]?.hq && <div className="small hq">{r.stats[k]!.hq!.join(' · ')}</div>}
                   </td>
                 ))}
               </tr>
@@ -423,7 +419,11 @@ function Rounds({ hero }: { hero: Hero }) {
           </tbody>
         </table>
       </div>
-      <p className="muted small">Big number is the average per run; small numbers are the middle half of runs (25th to 75th percentile).</p>
+      <p className="muted small">
+        Big number is the average per run; grey numbers are the middle half of runs (25th to 75th percentile); red numbers are the median and
+        average in Harlequin and harder runs. Encore is the second phase of the final fight; Aghanim sometimes replaces the Puppet King at high
+        Insanity.
+      </p>
     </section>
   );
 }
@@ -433,7 +433,7 @@ function Commentary({ hero }: { hero: Hero }) {
   if (!hero.commentary.length) return <section className="card muted">The video's narration does not mention {hero.name} directly.</section>;
   return (
     <section className="card">
-      <h3>What the video says about {hero.name}</h3>
+      <h3>What the first video says about {hero.name}</h3>
       {hero.commentary.map((c, i) => (
         <blockquote key={i}>
           <a href={`https://www.youtube.com/watch?v=${guide.video.id}&t=${c.t}s`} target="_blank" rel="noreferrer" className="ts">

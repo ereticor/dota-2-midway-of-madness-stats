@@ -656,3 +656,94 @@ blockquote {
 .death.lost {
   fill: var(--neg);
 }
+
+.hq {
+  color: #d9776f;
+}
+
+.strategy section {
+  margin: 16px 0;
+}
+.strategy li {
+  margin: 4px 0;
+}
+.strategy .frame {
+  margin: 12px 0 0;
+  max-width: 720px;
+}
+.strategy .frame img {
+  width: 100%;
+  border-radius: 6px;
+}
+.bless {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+.bless table {
+  border-collapse: collapse;
+}
+.bless th {
+  font-weight: 500;
+  color: #9aa0b4;
+  padding: 2px 8px;
+  text-align: right;
+}
+.bless thead th {
+  text-align: center;
+}
+.bless td {
+  padding: 3px;
+}
+.bless .cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 2px solid #3a3f55;
+  color: #1a1408;
+}
+.bless .circ {
+  border-radius: 50%;
+}
+.bless .tri {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  border: none;
+  background: #3a3f55;
+  padding-top: 8px;
+}
+.bless .dia {
+  transform: rotate(45deg) scale(0.8);
+}
+.bless .buy {
+  background: #d4a531;
+  border-color: #d4a531;
+}
+.bless .avoid {
+  border-color: #b5524c;
+  color: #e07a73;
+  background: transparent;
+}
+.bless .tri.avoid {
+  background: #6b2f2c;
+}
+.bless .hot {
+  background: #ffe28a;
+  border-color: #ffe28a;
+}
+.bless .steps {
+  flex: 1;
+  min-width: 300px;
+  margin: 0;
+}
+.bless .steps li.hot {
+  color: #ffe28a;
+}
+.bless .avoid-line {
+  list-style: none;
+  color: #e07a73;
+}

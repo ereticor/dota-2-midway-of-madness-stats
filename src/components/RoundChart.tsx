@@ -2,9 +2,10 @@ import type { RoundRow } from '../types';
 
 const SERIES = [
   { key: 'successAll', label: 'All runs', color: '#e8e8f0', dash: '6 4' },
-  { key: 'd0', label: 'Difficulty 0', color: '#71abe1' },
-  { key: 'd1', label: 'Difficulty 1', color: '#dec77d' },
-  { key: 'd2', label: 'Difficulty 2', color: '#d77772' },
+  { key: 'clown', label: 'Clown', color: '#afc8e8' },
+  { key: 'joker', label: 'Joker', color: '#468cd7' },
+  { key: 'jester', label: 'Jester', color: '#d7c38c' },
+  { key: 'harlequin', label: 'Harlequin+', color: '#cd736e' },
 ] as const;
 
 /** Chance of still being alive at each round. Difficulty curves were traced from the chart's pixels (±1 pt). */
@@ -44,7 +45,7 @@ export function RoundChart({ rounds }: { rounds: RoundRow[] }) {
           </g>
         ))}
         {rounds.map((r, i) => (
-          <text key={r.round} x={x(i)} y={H - 8} className={`axis${/Boss|Finale/.test(r.round) ? ' boss' : ''}`} textAnchor="middle">
+          <text key={r.round} x={x(i)} y={H - 8} className={`axis${/Boss|Finale|Encore|Aghanim/.test(r.round) ? ' boss' : ''}`} textAnchor="middle">
             {r.round}
           </text>
         ))}

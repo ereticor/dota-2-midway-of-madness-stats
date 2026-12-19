@@ -113,10 +113,10 @@ export function ItemsPage({ selected }: { selected?: string }) {
     const m: Record<string, { heroes: Set<string>; gaps: number[]; core: number }> = {};
     const get = (k: string) => (m[k] ??= { heroes: new Set(), gaps: [], core: 0 });
     for (const h of heroes) {
-      for (const r of h.shop.itemWinRates) {
-        const g = (num(r.purchased) ?? 0) - (num(r.passed) ?? 0);
+      for (const r of h.shop.itemValue) {
         get(r.item).heroes.add(h.key);
-        get(r.item).gaps.push(g);
+        const g = num(r.ownBy31);
+        if (g !== null) get(r.item).gaps.push(g);
       }
       for (const s of h.souvenirs)
         for (const c of s.coreItems) {
@@ -161,7 +161,7 @@ export function ItemsPage({ selected }: { selected?: string }) {
             <th>Item</th>
             <th>Cost</th>
             <th>Core item for</th>
-            <th>Avg. win-rate gap (bought vs passed)</th>
+            <th>Avg. value of owning it by 3-1</th>
             <th>Heroes in video data</th>
           </tr>
         </thead>
@@ -339,8 +339,11 @@ export function ChangesPage() {
   );
 }
 
-export function GuidePage({ chapter }: { chapter?: number }) {
-  const { guide } = useData();
+export function GuidePage({ chapter, video = 1 }: { chapter?: number; video?: 1 | 2 }) {
+  const data = useData();
+  const guide = video === 2 ? data.guide2 : data.guide;
+  const base = video === 2 ? '#/guide2' : '#/guide';
+  const other = video === 2 ? data.guide : data.guide2;
   const [zoom, setZoom] = useState<string | null>(null);
   const ch = chapter !== undefined ? guide.chapters[chapter] : undefined;
   const v = guide.video;
@@ -358,9 +361,18 @@ export function GuidePage({ chapter }: { chapter?: number }) {
           The guide chapters below pair each key frame (charts, shop screens, maps) with the narration around it, taken from the video's
           auto-generated captions.
         </p>
+        <p className="small">
+          Also: <a href={video === 2 ? '#/guide' : '#/guide2'}>“{other.video.title}”</a> ({other.video.uploadDate.replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3')})
+          {video === 2 && (
+            <>
+              {' '}
+              · <a href="#/strategy">its findings in short</a>
+            </>
+          )}
+        </p>
         <div className="chapter-grid">
           {guide.chapters.map((c, i) => (
-            <a key={i} href={`#/guide/${i}`} className="chapter card">
+            <a key={i} href={`${base}/${i}`} className="chapter card">
               {c.blocks.find((b) => b.img) && <img src={asset(c.blocks.find((b) => b.img)!.img!)} alt="" loading="lazy" />}
               <div>
                 <b>{c.title}</b>
@@ -375,7 +387,7 @@ export function GuidePage({ chapter }: { chapter?: number }) {
     );
   return (
     <div>
-      <a href="#/guide" className="small">
+      <a href={base} className="small">
         ← All chapters
       </a>
       <h1>{ch.title}</h1>
@@ -400,9 +412,9 @@ export function GuidePage({ chapter }: { chapter?: number }) {
         ))}
       </div>
       <div className="row pager">
-        {chapter! > 0 && <a href={`#/guide/${chapter! - 1}`}>← {guide.chapters[chapter! - 1].title}</a>}
+        {chapter! > 0 && <a href={`${base}/${chapter! - 1}`}>← {guide.chapters[chapter! - 1].title}</a>}
         <span className="grow" />
-        {chapter! < guide.chapters.length - 1 && <a href={`#/guide/${chapter! + 1}`}>{guide.chapters[chapter! + 1].title} →</a>}
+        {chapter! < guide.chapters.length - 1 && <a href={`${base}/${chapter! + 1}`}>{guide.chapters[chapter! + 1].title} →</a>}
       </div>
       {zoom && (
         <div className="modal-backdrop" onClick={() => setZoom(null)}>
@@ -436,7 +448,7 @@ export function ComparePage() {
             {th('name', 'Hero')}
             {th('winRate', 'Win rate')}
             {th('games', 'Games')}
-            <th>Since launch</th>
+            <th>Since Dec 10</th>
             {th('final', 'Reach finale')}
             <th>Best souvenir</th>
             <th>Best ally</th>

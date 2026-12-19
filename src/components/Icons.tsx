@@ -153,7 +153,7 @@ export function ItemModal({ k, onClose, onPick }: { k: string; onClose: () => vo
     .filter(([kk, v]) => kk !== k && v.recipes?.some((r) => r.parts.includes(k)))
     .map(([kk]) => kk);
   const inVideoData = heroes.filter(
-    (h) => h.shop.itemWinRates.some((r) => r.item === k) || h.souvenirs.some((s) => s.coreItems.includes(k)),
+    (h) => h.shop.itemValue.some((r) => r.item === k) || h.souvenirs.some((s) => s.coreItems.includes(k)),
   );
   const pool = game.heroes.filter((h) => h.itemPool.includes(k) || h.antiques.includes(k)).map((h) => h.key);
   if (!it) return null;

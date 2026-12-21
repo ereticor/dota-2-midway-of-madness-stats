@@ -142,8 +142,26 @@ export async function scanScreenshot(file: Blob, souvenirs: { key: string; icon:
     const med = w[Math.floor(w.length / 2)] ?? 0;
     return runs.filter(([p, q]) => Math.abs(q - p - med) <= med * 0.1);
   };
-  xs.splice(0, xs.length, ...iconSized(xs));
-  ys.splice(0, ys.length, ...iconSized(ys));
+  // Icon columns and rows are evenly spaced: keep the longest evenly spaced chain, which drops
+  // icon-sized pieces of the menus around the panel.
+  const evenlySpaced = (runs: number[][]) => {
+    if (runs.length < 3) return runs;
+    const steps = runs.slice(1).map((r, i) => r[0] - runs[i][0]).sort((p, q) => p - q);
+    const pitch = steps[Math.floor(steps.length / 2)];
+    let best: number[][] = [];
+    let cur: number[][] = [runs[0]];
+    for (let i = 1; i < runs.length; i++) {
+      const ok = [0, 1].every((e) => Math.abs(runs[i][e] - runs[i - 1][e] - pitch) <= pitch * 0.05);
+      if (ok) cur.push(runs[i]);
+      else cur = [runs[i]];
+      if (cur.length > best.length) best = [...cur];
+    }
+    return best.length >= 2 ? best : runs;
+  };
+  // A run cut off by the edge of the panel is not a whole icon.
+  const whole = (runs: number[][], lo: number, hi: number) => runs.filter(([p, q]) => p > lo && q < hi);
+  xs.splice(0, xs.length, ...evenlySpaced(iconSized(whole(xs, cx[0], cx[1]))));
+  ys.splice(0, ys.length, ...evenlySpaced(iconSized(whole(ys, ry[0], ry[1]))));
   const cells: { x0: number; y0: number; x1: number; y1: number }[] = [];
   for (const [y0, y1] of ys)
     for (const [x0, x1] of xs) {

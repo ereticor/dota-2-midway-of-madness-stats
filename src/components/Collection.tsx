@@ -4,17 +4,39 @@ import { scanScreenshot, type ScanResult } from '../souvenirScan';
 import { HeroIcon, useSouvenirModal } from './Icons';
 
 const STORE = 'mom.souvenirs.owned';
+const SEED = 'mom.souvenirs.seed';
 
+/** Ticked souvenirs. They start from data/owned.json (read from a screenshot) until the user changes them. */
 function useOwned() {
-  const [owned, setOwned] = useState<Set<string>>(() => {
+  const [owned, setOwnedState] = useState<Set<string>>(() => {
     try {
       return new Set(JSON.parse(localStorage.getItem(STORE) ?? '[]'));
     } catch {
       return new Set();
     }
   });
-  useEffect(() => localStorage.setItem(STORE, JSON.stringify([...owned])), [owned]);
-  return [owned, setOwned] as const;
+  const [seed, setSeed] = useState<{ from: string; owned: string[] } | null>(null);
+  useEffect(() => {
+    fetch(asset('data/owned.json'))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { from: string; owned: string[] } | null) => {
+        if (!d) return;
+        setSeed(d);
+        if (localStorage.getItem(SEED) !== d.from) {
+          localStorage.setItem(SEED, d.from);
+          localStorage.setItem(STORE, JSON.stringify(d.owned));
+          setOwnedState(new Set(d.owned));
+        }
+      })
+      .catch(() => {});
+  }, []);
+  const setOwned = (f: Set<string> | ((o: Set<string>) => Set<string>)) =>
+    setOwnedState((o) => {
+      const n = typeof f === 'function' ? f(o) : f;
+      localStorage.setItem(STORE, JSON.stringify([...n]));
+      return n;
+    });
+  return [owned, setOwned, seed] as const;
 }
 
 type Pick = { hero: string; gets: string[]; only: string[]; main: number; flex: number };
@@ -64,7 +86,7 @@ function plan(missing: Set<string>, game: ReturnType<typeof useData>['game']): P
 
 export function CollectionPage() {
   const { game, heroes } = useData();
-  const [owned, setOwned] = useOwned();
+  const [owned, setOwned, seed] = useOwned();
   const [show, setShow] = useState<'all' | 'missing' | 'owned'>('all');
   const [scan, setScan] = useState<{ busy?: boolean; err?: string; res?: ScanResult } | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
@@ -148,6 +170,11 @@ export function CollectionPage() {
             <button className="chip" onClick={() => setOwned(new Set())}>
               Untick all
             </button>
+            {seed && (
+              <button className="chip" onClick={() => setOwned(new Set(seed.owned))} title={`Ticks from the ${seed.from}`}>
+                Reset to screenshot
+              </button>
+            )}
             <button className="chip" onClick={() => file.current?.click()} disabled={scan?.busy}>
               {scan?.busy ? 'Reading screenshot…' : 'Import from screenshot'}
             </button>

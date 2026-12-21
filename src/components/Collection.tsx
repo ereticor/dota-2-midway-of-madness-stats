@@ -68,6 +68,7 @@ export function CollectionPage() {
   const [show, setShow] = useState<'all' | 'missing' | 'owned'>('all');
   const [scan, setScan] = useState<{ busy?: boolean; err?: string; res?: ScanResult } | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const { openSouvenir, souvenirModal } = useSouvenirModal();
   const all = useMemo(
@@ -114,161 +115,171 @@ export function CollectionPage() {
     return () => window.removeEventListener('paste', onPaste);
   });
 
-  const shown = all.filter(([k]) => (show === 'missing' ? !owned.has(k) : show === 'owned' ? owned.has(k) : true));
-  const focusPick = focus ? picks.find((p) => p.hero === focus) : null;
+  const q = query.trim().toLowerCase();
+  const shown = all.filter(([k, s]) => {
+    if (show === 'missing' ? owned.has(k) : show === 'owned' ? !owned.has(k) : false) return false;
+    if (!q) return true;
+    return s.name.toLowerCase().includes(q) || [...s.main, ...s.flex].some((h) => name(h).toLowerCase().includes(q));
+  });
+  const focusSet = useMemo(() => {
+    const g = focus ? game.heroes.find((h) => h.key === focus) : null;
+    return new Set(g ? [...g.souvenirsMain, ...g.souvenirsFlex] : []);
+  }, [focus, game]);
 
   return (
     <div className="collection">
       <h1>Souvenir collection</h1>
       <p className="muted">
-        Mark the souvenirs you already have, and this page lists the heroes to play for the rest. Souvenirs only count for the achievement
-        after the first boss. Your selection stays in this browser.
+        Tick the souvenirs you already have on the left. The right side lists the heroes to play for the rest and updates as you tick.
+        Your selection stays in this browser.
       </p>
 
-      <section className="card">
-        <div className="row wrap">
-          <b className="big">
-            {all.length - missing.size} / {all.length}
-          </b>
-          <span className="muted">collected</span>
-          <span className="grow" />
-          <button className="chip" onClick={() => file.current?.click()} disabled={scan?.busy}>
-            {scan?.busy ? 'Reading screenshot…' : 'Import from screenshot'}
-          </button>
-          <input
-            ref={file}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) runScan(f);
-              e.target.value = '';
-            }}
-          />
-          <button className="chip" onClick={() => setOwned(new Set(all.map(([k]) => k)))}>
-            Mark all
-          </button>
-          <button className="chip" onClick={() => setOwned(new Set())}>
-            Clear
-          </button>
-        </div>
-        <p className="muted small">
-          Screenshot: open the “Collect all souvenirs” achievement in the Midway of Madness menu and screenshot it (or paste it here with
-          Ctrl+V). Coloured icons count as owned, grey ones as missing.
-        </p>
-        {scan?.err && <p className="neg">{scan.err}</p>}
-        {scan?.res && (
-          <p className="small">
-            Read {scan.res.slots} icons: {scan.res.owned.length} owned, {scan.res.missing.length} missing.
-            {scan.res.slots !== all.length && <span className="neg"> The game has {all.length}; check the result.</span>}
-            {scan.res.unsure.length > 0 && (
-              <span className="muted">
-                {' '}
-                Not sure about: {scan.res.unsure.map((k) => game.souvenirs[k].name).join(', ')}. Click to fix if wrong.
-              </span>
-            )}
-          </p>
-        )}
-      </section>
-
-      {missing.size > 0 && (
+      <div className="coll-layout">
         <section className="card">
-          <h2>Heroes to play</h2>
-          <p className="muted small">
-            {picks.length} heroes cover all {missing.size} missing souvenirs. Heroes who are the only source of a souvenir come first; then
-            each next hero adds the most new ones. A hero's own pool shows up more often than the shared one. Click a hero to highlight
-            what they give.
-          </p>
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Hero</th>
-                <th>Gives you</th>
-                <th title="Missing souvenirs in this hero's own pool / in the shared pool">Missing in pool</th>
-              </tr>
-            </thead>
-            <tbody>
-              {picks.map((p, i) => (
-                <tr key={p.hero} className={`clickable${focus === p.hero ? ' active' : ''}`} onClick={() => setFocus(focus === p.hero ? null : p.hero)}>
-                  <td>
-                    <span className="row">
-                      <span className="muted">{i + 1}.</span>
-                      <HeroIcon k={p.hero} size={48} />
-                      <span>
-                        <b>{name(p.hero)}</b>
-                        {wr(p.hero) !== undefined && <div className="muted small">{wr(p.hero)}% win rate</div>}
-                      </span>
-                    </span>
-                  </td>
-                  <td>
-                    <div className="row wrap">
-                      {p.gets.map((k) => (
-                        <SouvenirChip key={k} k={k} only={p.only.includes(k)} onOpen={openSouvenir} />
-                      ))}
-                      {!p.gets.length && <span className="muted small">nothing new after the heroes above</span>}
-                    </div>
-                  </td>
-                  <td className="muted">
-                    {p.main} own · {p.flex} shared
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-
-      <section className="card">
-        <div className="row wrap">
-          <h2 className="grow">All souvenirs</h2>
-          {(
-            [
-              ['all', 'All'],
-              ['missing', `Missing (${missing.size})`],
-              ['owned', `Owned (${all.length - missing.size})`],
-            ] as const
-          ).map(([k, l]) => (
-            <button key={k} className={show === k ? 'chip active' : 'chip'} onClick={() => setShow(k)}>
-              {l}
+          <div className="row wrap">
+            <b className="big">
+              {all.length - missing.size} / {all.length}
+            </b>
+            <span className="muted">collected</span>
+            <span className="grow" />
+            <button className="chip" onClick={() => setOwned(new Set(all.map(([k]) => k)))}>
+              Tick all
             </button>
-          ))}
-        </div>
-        <p className="muted small">Click to mark owned or missing. Right-click for what it does.</p>
-        <div className="souv-grid">
-          {shown.map(([k, s]) => {
-            const lit = focusPick ? [...game.heroes.find((h) => h.key === focus)!.souvenirsMain, ...game.heroes.find((h) => h.key === focus)!.souvenirsFlex].includes(k) : false;
-            return (
+            <button className="chip" onClick={() => setOwned(new Set())}>
+              Untick all
+            </button>
+            <button className="chip" onClick={() => file.current?.click()} disabled={scan?.busy}>
+              {scan?.busy ? 'Reading screenshot…' : 'Import from screenshot'}
+            </button>
+            <input
+              ref={file}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) runScan(f);
+                e.target.value = '';
+              }}
+            />
+          </div>
+          {scan?.err && <p className="neg">{scan.err}</p>}
+          {scan?.res && (
+            <p className="small">
+              Read {scan.res.slots} icons: {scan.res.owned.length} owned, {scan.res.missing.length} missing.
+              {scan.res.slots !== all.length && <span className="neg"> The game has {all.length}; check the result.</span>}
+              {scan.res.unsure.length > 0 && (
+                <span className="muted">
+                  {' '}
+                  Not sure about: {scan.res.unsure.map((k) => game.souvenirs[k].name).join(', ')}.
+                </span>
+              )}
+            </p>
+          )}
+          <div className="row wrap coll-tools">
+            <input
+              className="coll-search"
+              placeholder="Search souvenir or hero…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {(
+              [
+                ['all', 'All'],
+                ['missing', `Missing (${missing.size})`],
+                ['owned', `Have (${all.length - missing.size})`],
+              ] as const
+            ).map(([k, l]) => (
+              <button key={k} className={show === k ? 'chip active' : 'chip'} onClick={() => setShow(k)}>
+                {l}
+              </button>
+            ))}
+            {focus && (
+              <button className="chip active" onClick={() => setFocus(null)}>
+                {name(focus)} ✕
+              </button>
+            )}
+          </div>
+          <p className="muted small">
+            Click a souvenir to tick it as collected, click again to untick. Right-click for what it does. Screenshot import (or Ctrl+V)
+            reads the “Collect all souvenirs” panel: coloured icons count as collected.
+          </p>
+          <div className="souv-grid">
+            {shown.map(([k, s]) => (
               <button
                 key={k}
-                className={`souv${owned.has(k) ? ' owned' : ''}${lit ? ' lit' : ''}`}
+                className={`souv${owned.has(k) ? ' owned' : ''}${focusSet.has(k) ? ' lit' : ''}`}
                 title={`${s.name}\n${s.desc}\n\nFrom: ${[...new Set([...s.main, ...s.flex])].map(name).join(', ')}`}
+                aria-pressed={owned.has(k)}
                 onClick={() => toggle(k)}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   openSouvenir(k);
                 }}
               >
+                <span className="tick">{owned.has(k) ? '✓' : ''}</span>
                 {s.icon ? <img src={asset(s.icon)} alt="" /> : <span className="noicon">?</span>}
                 <span className="small">{s.name}</span>
               </button>
-            );
-          })}
-        </div>
-      </section>
+            ))}
+            {!shown.length && <span className="muted">Nothing matches.</span>}
+          </div>
+        </section>
+
+        <section className="card coll-plan">
+          <h2>Heroes to play</h2>
+          {missing.size === 0 ? (
+            <p>All souvenirs collected.</p>
+          ) : (
+            <>
+              <p className="muted small">
+                {picks.length} heroes cover your {missing.size} missing souvenirs. Heroes who are the only source of one come first. Gold =
+                only this hero gives it. Click a souvenir here to tick it; click a hero to show their souvenirs on the left.
+              </p>
+              {picks.map((p, i) => (
+                <div
+                  key={p.hero}
+                  className={`coll-hero${focus === p.hero ? ' active' : ''}`}
+                  onClick={() => setFocus(focus === p.hero ? null : p.hero)}
+                >
+                  <div className="row">
+                    <span className="muted">{i + 1}.</span>
+                    <HeroIcon k={p.hero} size={36} />
+                    <b className="grow">{name(p.hero)}</b>
+                    <span className="muted small" title="Missing souvenirs in this hero's own pool / in the shared pool">
+                      {p.gets.length} new · {p.main} own pool · {p.flex} shared
+                      {wr(p.hero) !== undefined && <> · {wr(p.hero)}% win</>}
+                    </span>
+                  </div>
+                  <div className="row wrap">
+                    {p.gets.map((k) => (
+                      <SouvenirChip key={k} k={k} only={p.only.includes(k)} onTick={toggle} onOpen={openSouvenir} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+        </section>
+      </div>
       {souvenirModal}
     </div>
   );
 }
 
-function SouvenirChip({ k, only, onOpen }: { k: string; only: boolean; onOpen: (k: string) => void }) {
+function SouvenirChip({ k, only, onTick, onOpen }: { k: string; only: boolean; onTick: (k: string) => void; onOpen: (k: string) => void }) {
   const { game } = useData();
   const s = game.souvenirs[k];
   return (
     <span
       className={`souv-chip clickable${only ? ' only' : ''}`}
-      title={`${s.name}${only ? ' (only from this hero)' : ''}\n${s.desc}`}
+      title={`${s.name}${only ? ' (only from this hero)' : ''}\n${s.desc}\n\nClick: tick as collected. Right-click: details.`}
       onClick={(e) => {
+        e.stopPropagation();
+        onTick(k);
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
         e.stopPropagation();
         onOpen(k);
       }}

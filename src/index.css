@@ -815,3 +815,74 @@ blockquote {
 .collection tr.active td {
   background: #262b3a;
 }
+.coll-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 440px);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .coll-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.coll-plan {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+}
+.coll-tools {
+  margin: 10px 0 4px;
+}
+.coll-search {
+  flex: 1;
+  min-width: 200px;
+  padding: 6px 10px;
+  background: #151822;
+  border: 1px solid #2c3142;
+  border-radius: 6px;
+  color: inherit;
+}
+.coll-hero {
+  padding: 8px;
+  border: 1px solid #2c3142;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.coll-hero .row.wrap {
+  margin-top: 6px;
+}
+.coll-hero.active {
+  background: #262b3a;
+  border-color: #d4a531;
+}
+.souv {
+  position: relative;
+}
+.souv .tick {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid #4a5068;
+  font-size: 13px;
+  line-height: 16px;
+  color: #0f1117;
+}
+.souv.owned .tick {
+  background: #5cc87a;
+  border-color: #5cc87a;
+}
+.souv.owned {
+  border-color: #5cc87a;
+}
+.souv-chip.clickable {
+  cursor: pointer;
+}
+.souv-chip.clickable:hover {
+  border-color: #5cc87a;
+}
